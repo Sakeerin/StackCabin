@@ -623,7 +623,10 @@ The offline runtime pack by itself does not install OS prerequisites or arbitrar
 framework dependencies.
 
 `npm run licenses` generates the bundled npm/Cargo license texts and runtime
-source inventory. Audit target-specific packages that are not cached on the build
+source inventory. When a build machine has a partial Cargo cache, generation
+retains existing license files for the same crates.io package and exact version
+from `resources/THIRD_PARTY_NOTICES.txt`. New versions use their own license
+texts when available. Audit target-specific packages that are not cached on the build
 machine, bundled runtime libraries, and corresponding-source obligations before
 public distribution. For Microsoft prerequisites, review the publisher's
 [WebView2 deployment terms](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)

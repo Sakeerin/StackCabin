@@ -1,7 +1,59 @@
-import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
+import {
+  readFile,
+  readdir,
+  mkdir,
+  mkdtemp,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { root } from "./catalog-lib.mjs";
+
+const resources = path.join(root, "resources");
+const output = path.join(resources, "THIRD_PARTY_NOTICES.txt");
+let previous = "";
+try {
+  previous = await readFile(output, "utf8");
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+
+// Older inventories identify crates.io packages by exact name, version and URL.
+const retainedCargo = new Map();
+for (const section of previous.split(
+  /\r?\n\r?\n(?=={10} [^\r\n]+ ={10}\r?\n)/,
+)) {
+  const match =
+    /^========== Cargo: ([\w-]+) ([^\s]+) ==========\r?\n([^\r\n]+)\r?\n(--- [^\r\n]+ ---\r?\n[\s\S]*)$/.exec(
+      section,
+    );
+  if (
+    match &&
+    match[3] === `https://crates.io/crates/${match[1]}/${match[2]}`
+  ) {
+    retainedCargo.set(match[3], match[4]);
+  }
+}
+
+function completeCargoNotices(current, retained) {
+  if (!retained) return current;
+  if (!current.startsWith("--- ")) return retained;
+  const separator =
+    /\n(?=--- (?:licen[sc]e|copying|notice|copyright)(?:[.-][^\r\n]*)? ---\r?\n)/i;
+  const header = (file) => file.slice(0, file.indexOf("\n")).trimEnd();
+  const files = new Map(
+    current.split(separator).map((file) => [header(file), file]),
+  );
+  for (const file of retained.split(separator)) {
+    const key = header(file);
+    const cached = files.get(key);
+    if (!cached || !cached.slice(cached.indexOf("\n") + 1).trim())
+      files.set(key, file);
+  }
+  return [...files.values()].join("\n");
+}
 
 const sections = [
   "StackCabin third-party notices\nGenerated from installed npm packages and the local Cargo registry.\n" +
@@ -62,6 +114,13 @@ for (const block of cargo.split("[[package]]").slice(1)) {
   if (!/^source = "registry\+/m.test(block)) continue;
   const name = block.match(/^name = "([^"]+)"/m)?.[1];
   const version = block.match(/^version = "([^"]+)"/m)?.[1];
+  const url = `https://crates.io/crates/${name}/${version}`;
+  const retained =
+    /^source = "registry\+https:\/\/github\.com\/rust-lang\/crates\.io-index"\r?$/m.test(
+      block,
+    )
+      ? retainedCargo.get(url)
+      : undefined;
   let text =
     "Not cached on this platform; inspect this crate's source archive for other target platforms.\n";
   for (const source of registries) {
@@ -75,7 +134,7 @@ for (const block of cargo.split("[[package]]").slice(1)) {
     }
   }
   sections.push(
-    `\n========== Cargo: ${name} ${version} ==========\nhttps://crates.io/crates/${name}/${version}\n${text}`,
+    `\n========== Cargo: ${name} ${version} ==========\n${url}\n${completeCargoNotices(text, retained)}`,
   );
 }
 const catalog = JSON.parse(
@@ -89,13 +148,25 @@ for (const artifact of catalog.artifacts) {
     `${artifact.id}\nLicense: ${artifact.license}\nSource: ${artifact.sourceUrl}\nPackage: ${artifact.url}\nSHA-256: ${artifact.sha256}\n`,
   );
 }
-await mkdir(path.join(root, "resources"), { recursive: true });
-const prerequisites = JSON.parse(await readFile(path.join(root, "runtime-catalog", "windows-prerequisites.json"), "utf8"));
+const prerequisites = JSON.parse(
+  await readFile(
+    path.join(root, "runtime-catalog", "windows-prerequisites.json"),
+    "utf8",
+  ),
+);
 sections.push(
   `\n========== Microsoft Visual C++ x64 prerequisite ==========\nVersion: ${prerequisites.visualCpp.version}\nPublisher: ${prerequisites.visualCpp.publisher}\nPackage: ${prerequisites.visualCpp.url}\nSHA-256: ${prerequisites.visualCpp.sha256}\nDocumentation and redistribution terms: ${prerequisites.visualCpp.documentation}\nMicrosoft's license terms apply to this redistributable; StackCabin's MIT license does not replace them.\n`,
 );
-await writeFile(
-  path.join(root, "resources", "THIRD_PARTY_NOTICES.txt"),
-  sections.join("\n"),
-);
+const inventory = sections.join("\n");
+if (inventory.replaceAll("\r\n", "\n") !== previous.replaceAll("\r\n", "\n")) {
+  await mkdir(resources, { recursive: true });
+  const staging = await mkdtemp(path.join(resources, ".notices-"));
+  try {
+    const candidate = path.join(staging, "inventory.txt");
+    await writeFile(candidate, inventory);
+    await rename(candidate, output);
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
 console.log("Generated resources/THIRD_PARTY_NOTICES.txt");
