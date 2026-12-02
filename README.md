@@ -16,21 +16,21 @@ for current-artifact discovery and checksum verification. Contributors can run
 `node .github/scripts/preview-installers.mjs` to locate the latest successful
 main-branch build with all four platform artifacts still available.
 
-The [1 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/46557707755)
+The [2 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/46831994766)
 include per-project PHP and Node.js version selection when creating or importing a project.
-These builds use `797d691` and include the license texts recorded for locked Rust dependencies.
+These builds use `a38538b` and include 943 license and attribution files verified against the locked Rust archives.
 Choose the matching `development-installers-*` artifact for Windows x64 (NSIS),
 Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
-download with its `SHA256SUMS.txt`. GitHub retains these downloads until 8 December.
+download with its `SHA256SUMS.txt`. GitHub retains these downloads until 9 December.
 Signing and clean-machine certification remain release gates.
 
-The 1 December Windows offline development bundle uses the same commit and
-passed installation on a hosted Windows runner. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/46559047628)
+The 2 December Windows offline development bundle uses the same commit and
+passed installation on a hosted Windows runner. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/46833909416)
 Download `development-offline-windows-x64` and use its `offline-windows-x64/`
 folder after extraction. `windows-offline-verification` contains the ZIP checksum,
 source, availability and preflight reports; `windows-offline-installation-evidence`
 records eleven tools, database backup/restore and preserved app data on a hosted
-Windows runner. These offline artifacts expire on 8 December.
+Windows runner. These offline artifacts expire on 9 December.
 
 Historical internal [Unix QA desktop packs](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
 included matching offline PHP 8.4/8.5, Node 22/24 and database runtimes for Linux,
