@@ -95,6 +95,12 @@ production acceptance gate remains open.
 
 ## Current verification
 
+On 2 December the source inventory was refreshed from all 563 locked crates.io
+archives. It now includes 943 root-level notice files from 521 crate versions,
+up from 630 files from 352 versions. The remaining 42 archives have no matching
+root-level file. The [release guide](RELEASING.md) describes how to reproduce
+the checksum and text comparison and list those crates for manual review.
+
 All five 1 December installers contain the 630 Cargo license and attribution files
 recorded in the repository for 352 crate versions. Each installer contains 666 Cargo
 license-file entries in total. The comparison matched the recorded texts by crate,

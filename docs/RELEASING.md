@@ -623,7 +623,12 @@ The offline runtime pack by itself does not install OS prerequisites or arbitrar
 framework dependencies.
 
 `npm run licenses` generates the bundled npm/Cargo license texts and runtime
-source inventory. When a build machine has a partial Cargo cache, generation
+source inventory. To refresh it for all platforms, run `cargo fetch --locked`,
+`npm ci`, and `npm run licenses`. Run `python scripts/verify-cargo-notices.py`
+with Python 3.11+ to compare the inventory against the SHA-256-pinned crate
+archives. The JSON output identifies crates without root-level license or
+attribution files and includes their declared license and repository for review.
+When a build machine has a partial Cargo cache, generation
 retains existing license files for the same crates.io package and exact version
 from `resources/THIRD_PARTY_NOTICES.txt`. New versions use their own license
 texts when available. Audit target-specific packages that are not cached on the build
