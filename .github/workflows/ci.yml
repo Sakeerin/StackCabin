@@ -50,6 +50,7 @@ jobs:
       - name: Compare checked-in Cargo notices with all locked archives
         if: matrix.os == 'ubuntu-24.04'
         run: |
+          python -m unittest discover -s scripts -p test_cargo_notice_upstream.py
           cargo fetch --locked
           python scripts/verify-cargo-notices.py
       - name: Native packaging helper tests

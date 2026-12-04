@@ -1,0 +1,1133 @@
+{
+  "verified_archives": 563,
+  "verified_root_notice_files": 943,
+  "packages_without_root_notice_files": [
+    {
+      "name": "alloc-stdlib",
+      "version": "0.3.0",
+      "license": "BSD-3-Clause",
+      "license_file": null,
+      "repository": "https://github.com/dropbox/rust-alloc-no-stdlib",
+      "archive_sha256": "0b5c1865780388bfa186411ab5f247819487fc4864c6e9c3106611fa347586e1",
+      "vcs": {
+        "git": {
+          "sha1": "0a81fd6928ea3b33c8cd484aa4575d50ffb98012"
+        },
+        "path_in_vcs": "alloc-stdlib"
+      },
+      "original_manifest_sha256": "13c6e8d5ec2e75ae6b66542498e049e1100e71ef25e29ccb9cb083b40d6279ea",
+      "original_manifest_lf_sha256": "13c6e8d5ec2e75ae6b66542498e049e1100e71ef25e29ccb9cb083b40d6279ea"
+    },
+    {
+      "name": "block2",
+      "version": "0.6.2",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "cdeb9d870516001442e364c5220d3574d2da8dc765554b4a617230d33fa58ef5",
+      "vcs": {
+        "git": {
+          "sha1": "b4167b582b2f75f9a1be75495c41b765344fd03c"
+        },
+        "path_in_vcs": "crates/block2"
+      },
+      "original_manifest_sha256": "d18aec0c39956f1a29b6d157c13ec51ce53d7c2a2982c307528215f8870720ac",
+      "original_manifest_lf_sha256": "d18aec0c39956f1a29b6d157c13ec51ce53d7c2a2982c307528215f8870720ac"
+    },
+    {
+      "name": "dispatch2",
+      "version": "0.3.1",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "1e0e367e4e7da84520dedcac1901e4da967309406d1e51017ae1abfb97adbd38",
+      "vcs": {
+        "git": {
+          "sha1": "8852b424193ca41602281b3d7540d7c8ed51e49a"
+        },
+        "path_in_vcs": "crates/dispatch2"
+      },
+      "original_manifest_sha256": "f6aeef4bfe348b9e65e33db2bfb079be4149f9ab0f4b0b3bf3f5d04c144545af",
+      "original_manifest_lf_sha256": "f6aeef4bfe348b9e65e33db2bfb079be4149f9ab0f4b0b3bf3f5d04c144545af"
+    },
+    {
+      "name": "dlopen2",
+      "version": "0.8.2",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/OpenByteDev/dlopen2",
+      "archive_sha256": "5e2c5bd4158e66d1e215c49b837e11d62f3267b30c92f1d171c4d3105e3dc4d4",
+      "vcs": {
+        "git": {
+          "sha1": "cc80e4a0a90d499b677fdf7743699b4b3a43a989"
+        },
+        "path_in_vcs": "dlopen2"
+      },
+      "original_manifest_sha256": "4db2cb7eef7db93aac79ebab07af14ef27e00cc322ebb9f3744fcc971a1a6b6a",
+      "original_manifest_lf_sha256": "0153c3c729490e105d65aa883c3891323ae801aedbf24eac4edbe21de6d2efa7"
+    },
+    {
+      "name": "dlopen2_derive",
+      "version": "0.4.3",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/OpenByteDev/dlopen2",
+      "archive_sha256": "0fbbb781877580993a8707ec48672673ec7b81eeba04cfd2310bd28c08e47c8f",
+      "vcs": {
+        "git": {
+          "sha1": "cc80e4a0a90d499b677fdf7743699b4b3a43a989"
+        },
+        "path_in_vcs": "dlopen2-derive"
+      },
+      "original_manifest_sha256": "5e3d2d7fe64c4b47b01d4c2e88dbf669bf0950d937b43757b48f965bea4e254a",
+      "original_manifest_lf_sha256": "8a2558abfe3b44960eaca355b1f3262b86d27760978f8a34d317d1b3daa92965"
+    },
+    {
+      "name": "jni-sys-macros",
+      "version": "0.4.1",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "repository": "https://github.com/jni-rs/jni-sys",
+      "archive_sha256": "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264",
+      "vcs": {
+        "git": {
+          "sha1": "64d77b7a5f119d7b55b4e2c169a4668067ff59e6"
+        },
+        "path_in_vcs": "jni-sys-macros"
+      },
+      "original_manifest_sha256": "6501ef93eff9b37ab65ec846bd06992d79cc28d8ef1f02f13b0488ff441ed90a",
+      "original_manifest_lf_sha256": "6501ef93eff9b37ab65ec846bd06992d79cc28d8ef1f02f13b0488ff441ed90a"
+    },
+    {
+      "name": "libappindicator-sys",
+      "version": "0.9.0",
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": null,
+      "archive_sha256": "6e9ec52138abedcc58dc17a7c6c0c00a2bdb4f3427c7f63fa97fd0d859155caf",
+      "vcs": {
+        "git": {
+          "sha1": "eafd1e3682a1247f595410266091e9684021cb6f"
+        },
+        "path_in_vcs": "sys"
+      },
+      "original_manifest_sha256": "ffa544131659aeeff24cdf56faf7f89e0dcd4e1eb0f6e03b1616436eab4bc815",
+      "original_manifest_lf_sha256": "ffa544131659aeeff24cdf56faf7f89e0dcd4e1eb0f6e03b1616436eab4bc815"
+    },
+    {
+      "name": "ndk",
+      "version": "0.9.0",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "repository": "https://github.com/rust-mobile/ndk",
+      "archive_sha256": "c3f42e7bbe13d351b6bead8286a43aac9534b82bd3cc43e47037f012ebfd62d4",
+      "vcs": {
+        "git": {
+          "sha1": "49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25"
+        },
+        "path_in_vcs": "ndk"
+      },
+      "original_manifest_sha256": "2fef16f26085f508a2404e52d4ed9dc54dbc915cf89c2868f25fb49a2e940e2a",
+      "original_manifest_lf_sha256": "2fef16f26085f508a2404e52d4ed9dc54dbc915cf89c2868f25fb49a2e940e2a"
+    },
+    {
+      "name": "ndk-context",
+      "version": "0.1.1",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "repository": "https://github.com/rust-windowing/android-ndk-rs",
+      "archive_sha256": "27b02d87554356db9e9a873add8782d4ea6e3e58ea071a9adb9a2e8ddb884a8b",
+      "vcs": {
+        "git": {
+          "sha1": "10f2ba388fca20f7349996ebae26ccda7a6fda5c"
+        },
+        "path_in_vcs": "ndk-context"
+      },
+      "original_manifest_sha256": "762e72071e7cdb369e564ddb2e11b2e489ec80ddfbd422bba774fae5818cf5c7",
+      "original_manifest_lf_sha256": "762e72071e7cdb369e564ddb2e11b2e489ec80ddfbd422bba774fae5818cf5c7"
+    },
+    {
+      "name": "ndk-sys",
+      "version": "0.6.0+11769913",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "repository": "https://github.com/rust-mobile/ndk",
+      "archive_sha256": "ee6cda3051665f1fb8d9e08fc35c96d5a244fb1be711a03b71118828afc9a873",
+      "vcs": {
+        "git": {
+          "sha1": "49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25"
+        },
+        "path_in_vcs": "ndk-sys"
+      },
+      "original_manifest_sha256": "c860c6b92e9c7fb701d0ab8ba09b2ec6f35c78a3c609fcc32e73581b3e230eb1",
+      "original_manifest_lf_sha256": "c860c6b92e9c7fb701d0ab8ba09b2ec6f35c78a3c609fcc32e73581b3e230eb1"
+    },
+    {
+      "name": "objc2",
+      "version": "0.6.5",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "08849bbd4767dfae9457696856ae1c84fe4e0281bbe4a7abff2d0e06fb7981f8",
+      "vcs": {
+        "git": {
+          "sha1": "d7d2fa23ceaa5e6096c923b081040e5d81b3b9df"
+        },
+        "path_in_vcs": "crates/objc2"
+      },
+      "original_manifest_sha256": "4a1e1561612efc4a8aea4dd574c781f6215fa5416696425227558fc782353cba",
+      "original_manifest_lf_sha256": "4a1e1561612efc4a8aea4dd574c781f6215fa5416696425227558fc782353cba"
+    },
+    {
+      "name": "objc2-app-kit",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "d49e936b501e5c5bf01fda3a9452ff86dc3ea98ad5f283e1455153142d97518c",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-app-kit"
+      },
+      "original_manifest_sha256": "a15eb82815ce282d59a2f5be179556695ce678790129c30e1d86567c1e2c684e",
+      "original_manifest_lf_sha256": "a15eb82815ce282d59a2f5be179556695ce678790129c30e1d86567c1e2c684e"
+    },
+    {
+      "name": "objc2-cloud-kit",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "73ad74d880bb43877038da939b7427bba67e9dd42004a18b809ba7d87cee241c",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-cloud-kit"
+      },
+      "original_manifest_sha256": "f69323687923479e1e6c37b2020ffc2c5e2be5535c60007746d54e5962090d43",
+      "original_manifest_lf_sha256": "f69323687923479e1e6c37b2020ffc2c5e2be5535c60007746d54e5962090d43"
+    },
+    {
+      "name": "objc2-core-data",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "0b402a653efbb5e82ce4df10683b6b28027616a2715e90009947d50b8dd298fa",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-core-data"
+      },
+      "original_manifest_sha256": "64ddcb77e8e099866d45311e0d6b9a40e7e93bd07f741039e6edef3d1bd86b2f",
+      "original_manifest_lf_sha256": "64ddcb77e8e099866d45311e0d6b9a40e7e93bd07f741039e6edef3d1bd86b2f"
+    },
+    {
+      "name": "objc2-core-foundation",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-core-foundation"
+      },
+      "original_manifest_sha256": "44cd6a4440c3ea1ba85df240ab9b9e7a95da3a5873ce623ac426ac5acfbe507f",
+      "original_manifest_lf_sha256": "44cd6a4440c3ea1ba85df240ab9b9e7a95da3a5873ce623ac426ac5acfbe507f"
+    },
+    {
+      "name": "objc2-core-graphics",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "e022c9d066895efa1345f8e33e584b9f958da2fd4cd116792e15e07e4720a807",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-core-graphics"
+      },
+      "original_manifest_sha256": "8156455095991b7501f4fa30bdf29c5a541a41e3c479558e757932b07d0b16d1",
+      "original_manifest_lf_sha256": "8156455095991b7501f4fa30bdf29c5a541a41e3c479558e757932b07d0b16d1"
+    },
+    {
+      "name": "objc2-core-image",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "e5d563b38d2b97209f8e861173de434bd0214cf020e3423a52624cd1d989f006",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-core-image"
+      },
+      "original_manifest_sha256": "9b80ba6d2f783dd4ae6cc1c3f6c18bcc5fe8d460dbd0f7d28c1ba802ed090241",
+      "original_manifest_lf_sha256": "9b80ba6d2f783dd4ae6cc1c3f6c18bcc5fe8d460dbd0f7d28c1ba802ed090241"
+    },
+    {
+      "name": "objc2-core-location",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "ca347214e24bc973fc025fd0d36ebb179ff30536ed1f80252706db19ee452009",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-core-location"
+      },
+      "original_manifest_sha256": "7d8b256ebbaf23b094a02dbb1287eabac78e29c334d434529723ceadf5814002",
+      "original_manifest_lf_sha256": "7d8b256ebbaf23b094a02dbb1287eabac78e29c334d434529723ceadf5814002"
+    },
+    {
+      "name": "objc2-core-text",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "0cde0dfb48d25d2b4862161a4d5fcc0e3c24367869ad306b0c9ec0073bfed92d",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-core-text"
+      },
+      "original_manifest_sha256": "03598c2d46443f2cff2d4898c72d78b8be884768ef946f42515babe773faf021",
+      "original_manifest_lf_sha256": "03598c2d46443f2cff2d4898c72d78b8be884768ef946f42515babe773faf021"
+    },
+    {
+      "name": "objc2-core-video",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "d425caf1df73233f29fd8a5c3e5edbc30d2d4307870f802d18f00d83dc5141a6",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-core-video"
+      },
+      "original_manifest_sha256": "c961e5eee0d41058ca7ffce667ae9afac95bf5689bbf01d9ccca3ce340ca8dbf",
+      "original_manifest_lf_sha256": "c961e5eee0d41058ca7ffce667ae9afac95bf5689bbf01d9ccca3ce340ca8dbf"
+    },
+    {
+      "name": "objc2-encode",
+      "version": "4.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "ef25abbcd74fb2609453eb695bd2f860d389e457f67dc17cafc8b8cbc89d0c33",
+      "vcs": {
+        "git": {
+          "sha1": "8d214f5477365ffcbcbb7de058c86ed9a518efb7"
+        },
+        "path_in_vcs": "crates/objc2-encode"
+      },
+      "original_manifest_sha256": "12972b1faf213492f9e78226f23642c461284b739f7be5437d9401465a2869a6",
+      "original_manifest_lf_sha256": "12972b1faf213492f9e78226f23642c461284b739f7be5437d9401465a2869a6"
+    },
+    {
+      "name": "objc2-exception-helper",
+      "version": "0.1.1",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "c7a1c5fbb72d7735b076bb47b578523aedc40f3c439bea6dfd595c089d79d98a",
+      "vcs": {
+        "git": {
+          "sha1": "8d214f5477365ffcbcbb7de058c86ed9a518efb7"
+        },
+        "path_in_vcs": "crates/objc2-exception-helper"
+      },
+      "original_manifest_sha256": "b8bf2ffec7fd293d53a316893362ca12e06c3f1fef1fa2d476161e256214ee6e",
+      "original_manifest_lf_sha256": "b8bf2ffec7fd293d53a316893362ca12e06c3f1fef1fa2d476161e256214ee6e"
+    },
+    {
+      "name": "objc2-foundation",
+      "version": "0.3.2",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-foundation"
+      },
+      "original_manifest_sha256": "71158540d55a9b5ce073c856347f0ed1e0e71f4210cfb48a82b1f0e505ba6a50",
+      "original_manifest_lf_sha256": "71158540d55a9b5ce073c856347f0ed1e0e71f4210cfb48a82b1f0e505ba6a50"
+    },
+    {
+      "name": "objc2-io-surface",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "180788110936d59bab6bd83b6060ffdfffb3b922ba1396b312ae795e1de9d81d",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-io-surface"
+      },
+      "original_manifest_sha256": "80c0f7bac2add855807e6abadbc220473b982041b99339bacf17e2885b3752c9",
+      "original_manifest_lf_sha256": "80c0f7bac2add855807e6abadbc220473b982041b99339bacf17e2885b3752c9"
+    },
+    {
+      "name": "objc2-javascript-core",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "2a1e6550c4caed348956ce3370c9ffeca70bb1dbed4fa96112e7c6170e074586",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-javascript-core"
+      },
+      "original_manifest_sha256": "63c8107499d370b7fc2993b8dc0847c33c2a330793f0cdc1a074ba674dc04493",
+      "original_manifest_lf_sha256": "63c8107499d370b7fc2993b8dc0847c33c2a330793f0cdc1a074ba674dc04493"
+    },
+    {
+      "name": "objc2-quartz-core",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "96c1358452b371bf9f104e21ec536d37a650eb10f7ee379fff67d2e08d537f1f",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-quartz-core"
+      },
+      "original_manifest_sha256": "ca303efdd2bcb7958d3e0a08f9b7adb327a2942d0730cda5991365c48016f4d4",
+      "original_manifest_lf_sha256": "ca303efdd2bcb7958d3e0a08f9b7adb327a2942d0730cda5991365c48016f4d4"
+    },
+    {
+      "name": "objc2-security",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "709fe137109bd1e8b5a99390f77a7d8b2961dafc1a1c5db8f2e60329ad6d895a",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-security"
+      },
+      "original_manifest_sha256": "e7cf64a82716823985ecc156f57c06c378f1294c1b2fb8c14d66098541741d20",
+      "original_manifest_lf_sha256": "e7cf64a82716823985ecc156f57c06c378f1294c1b2fb8c14d66098541741d20"
+    },
+    {
+      "name": "objc2-ui-kit",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "d87d638e33c06f577498cbcc50491496a3ed4246998a7fbba7ccb98b1e7eab22",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-ui-kit"
+      },
+      "original_manifest_sha256": "e775983c6d4a0e049038a52f5f94850336ae3060a03e3a1245e4583e298ea6f1",
+      "original_manifest_lf_sha256": "e775983c6d4a0e049038a52f5f94850336ae3060a03e3a1245e4583e298ea6f1"
+    },
+    {
+      "name": "objc2-user-notifications",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "9df9128cbbfef73cda168416ccf7f837b62737d748333bfe9ab71c245d76613e",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-user-notifications"
+      },
+      "original_manifest_sha256": "f389b8f73362305f31fbc4583b6048818f5d7abfe18f884d1058532d5396e3a0",
+      "original_manifest_lf_sha256": "f389b8f73362305f31fbc4583b6048818f5d7abfe18f884d1058532d5396e3a0"
+    },
+    {
+      "name": "objc2-web-kit",
+      "version": "0.3.2",
+      "license": "Zlib OR Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/madsmtm/objc2",
+      "archive_sha256": "b2e5aaab980c433cf470df9d7af96a7b46a9d892d521a2cbbb2f8a4c16751e7f",
+      "vcs": {
+        "git": {
+          "sha1": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+        },
+        "path_in_vcs": "framework-crates/objc2-web-kit"
+      },
+      "original_manifest_sha256": "c18d575811ed67608266557f3c5b673b2430accb55c86c6547a833000dd78a40",
+      "original_manifest_lf_sha256": "c18d575811ed67608266557f3c5b673b2430accb55c86c6547a833000dd78a40"
+    },
+    {
+      "name": "r-efi",
+      "version": "5.3.0",
+      "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "license_file": null,
+      "repository": "https://github.com/r-efi/r-efi",
+      "archive_sha256": "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f",
+      "vcs": {
+        "git": {
+          "sha1": "97b55bed1c2c91dcbf787674849f05337ff80b33"
+        },
+        "path_in_vcs": ""
+      },
+      "original_manifest_sha256": "57b6d9b9a1b6524f6b4dcc1dd24970ac03e6959786a6cfedaec9ba52878b4d3e",
+      "original_manifest_lf_sha256": "57b6d9b9a1b6524f6b4dcc1dd24970ac03e6959786a6cfedaec9ba52878b4d3e"
+    },
+    {
+      "name": "r-efi",
+      "version": "6.0.0",
+      "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "license_file": null,
+      "repository": "https://github.com/r-efi/r-efi",
+      "archive_sha256": "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf",
+      "vcs": {
+        "git": {
+          "sha1": "7e1b0322d31d625f81a5656096330934f9cd835d"
+        },
+        "path_in_vcs": ""
+      },
+      "original_manifest_sha256": "b8e89c393831c2161b6d390bd40422910ac34f02903ad39edd85ec38d4513fef",
+      "original_manifest_lf_sha256": "b8e89c393831c2161b6d390bd40422910ac34f02903ad39edd85ec38d4513fef"
+    },
+    {
+      "name": "selectors",
+      "version": "0.38.0",
+      "license": "MPL-2.0",
+      "license_file": null,
+      "repository": "https://github.com/servo/stylo",
+      "archive_sha256": "8adfa1c298912827b8a28b223b3b874357397ae706e6190acd9bf28cee99114d",
+      "vcs": {
+        "git": {
+          "sha1": "572ecba2d1600e7c3d490586692a209faf703baa"
+        },
+        "path_in_vcs": "selectors"
+      },
+      "original_manifest_sha256": "26a19ba53c3dfff3f572e04f72ed224dca7b03a76a8e0593fc48b458ec6ab535",
+      "original_manifest_lf_sha256": "26a19ba53c3dfff3f572e04f72ed224dca7b03a76a8e0593fc48b458ec6ab535"
+    },
+    {
+      "name": "tauri-plugin",
+      "version": "2.7.2",
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null,
+      "repository": "https://github.com/tauri-apps/tauri",
+      "archive_sha256": "67fb21a77e8f94e8beb3325e583102488659365af0a3948b7ea244c5b779c291",
+      "vcs": {
+        "git": {
+          "sha1": "59b63ab500da9859f12d8888c3298bc29bba0b92"
+        },
+        "path_in_vcs": "crates/tauri-plugin"
+      },
+      "original_manifest_sha256": "cb30dc2f52ac90b211120773913ad6622f0254a59a9a57b0733c66abd4bf6e3a",
+      "original_manifest_lf_sha256": "cb30dc2f52ac90b211120773913ad6622f0254a59a9a57b0733c66abd4bf6e3a"
+    },
+    {
+      "name": "tauri-plugin-wdio",
+      "version": "1.5.0",
+      "license": "MIT OR Apache-2.0",
+      "license_file": null,
+      "repository": "https://github.com/webdriverio/desktop-mobile",
+      "archive_sha256": "90a916fe563d141e4c1bf5010928478d0e70ca457d8ac97f80f7bf29e882b6c4",
+      "vcs": {
+        "git": {
+          "sha1": "f5cf07da5ada8605b3bc779deac7ed5f49c469f0",
+          "dirty": true
+        },
+        "path_in_vcs": "packages/tauri-plugin"
+      },
+      "original_manifest_sha256": "eed09efa4fe4317a2103e714aa796dfa63071d5b918753a360b23ced0d0060a9",
+      "original_manifest_lf_sha256": "eed09efa4fe4317a2103e714aa796dfa63071d5b918753a360b23ced0d0060a9"
+    },
+    {
+      "name": "ts-rs",
+      "version": "10.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/Aleph-Alpha/ts-rs",
+      "archive_sha256": "e640d9b0964e9d39df633548591090ab92f7a4567bc31d3891af23471a3365c6",
+      "vcs": {
+        "git": {
+          "sha1": "0ba56be43af1e438053af2b422a82fcff252f7ef"
+        },
+        "path_in_vcs": "ts-rs"
+      },
+      "original_manifest_sha256": "e6ddc95bf777c88027fa4792b2f7f5a7dea5a837725fd0a01964702815a75baa",
+      "original_manifest_lf_sha256": "e6ddc95bf777c88027fa4792b2f7f5a7dea5a837725fd0a01964702815a75baa"
+    },
+    {
+      "name": "ts-rs-macros",
+      "version": "10.1.0",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/Aleph-Alpha/ts-rs",
+      "archive_sha256": "0e9d8656589772eeec2cf7a8264d9cda40fb28b9bc53118ceb9e8c07f8f38730",
+      "vcs": {
+        "git": {
+          "sha1": "0ba56be43af1e438053af2b422a82fcff252f7ef"
+        },
+        "path_in_vcs": "macros"
+      },
+      "original_manifest_sha256": "2872c4bce32ac8c97bc276117c7864702b4003ded085af8622b4f1ac0a8bdaaf",
+      "original_manifest_lf_sha256": "2872c4bce32ac8c97bc276117c7864702b4003ded085af8622b4f1ac0a8bdaaf"
+    },
+    {
+      "name": "webview2-com",
+      "version": "0.39.1",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/wravery/webview2-rs",
+      "archive_sha256": "3f89fca7a704cee10dcb3654c1dbb8941d1783132f1917358af75bec37a7d7e6",
+      "vcs": {
+        "git": {
+          "sha1": "edc2caf886175ccaebe86078c9cfe1ae2a187328"
+        },
+        "path_in_vcs": "crates/webview2-com"
+      },
+      "original_manifest_sha256": "bee8a11a0f7c152ff835ea5ca64bcb5558e8a6079be56eccc4086dddb383288c",
+      "original_manifest_lf_sha256": "bee8a11a0f7c152ff835ea5ca64bcb5558e8a6079be56eccc4086dddb383288c"
+    },
+    {
+      "name": "webview2-com-macros",
+      "version": "0.8.1",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/wravery/webview2-rs",
+      "archive_sha256": "67a921c1b6914c367b2b823cd4cde6f96beec77d30a939c8199bb377cf9b9b54",
+      "vcs": {
+        "git": {
+          "sha1": "dffa41a8a46d3f5565eefbff2de57d38d399f158"
+        },
+        "path_in_vcs": "crates/callback-macros"
+      },
+      "original_manifest_sha256": "a615e325d5acebc64f6553724028cd5e3639397e534cef107f172540cb78d0fd",
+      "original_manifest_lf_sha256": "a615e325d5acebc64f6553724028cd5e3639397e534cef107f172540cb78d0fd"
+    },
+    {
+      "name": "webview2-com-sys",
+      "version": "0.39.1",
+      "license": "MIT",
+      "license_file": null,
+      "repository": "https://github.com/wravery/webview2-rs",
+      "archive_sha256": "b3a07132775117d6065853d9d1178157b8c90e228de47129d6bce2c7edebedfb",
+      "vcs": {
+        "git": {
+          "sha1": "edc2caf886175ccaebe86078c9cfe1ae2a187328"
+        },
+        "path_in_vcs": "crates/bindings"
+      },
+      "original_manifest_sha256": "00229c125c597e4f0ddb9e598738ee5b38a9086fd59eea6d2577cdda5f8e5875",
+      "original_manifest_lf_sha256": "00229c125c597e4f0ddb9e598738ee5b38a9086fd59eea6d2577cdda5f8e5875"
+    },
+    {
+      "name": "winapi-i686-pc-windows-gnu",
+      "version": "0.4.0",
+      "license": "MIT/Apache-2.0",
+      "license_file": null,
+      "repository": "https://github.com/retep998/winapi-rs",
+      "archive_sha256": "ac3b87c63620426dd9b991e5ce0329eff545bccbbb34f3be09ff6fb6ab51b7b6",
+      "vcs": {},
+      "original_manifest_sha256": "5257d6f5283ab052b6af51f578a8c74e14c31deb53a7c6cd9e6fa16135d57eb3",
+      "original_manifest_lf_sha256": "5257d6f5283ab052b6af51f578a8c74e14c31deb53a7c6cd9e6fa16135d57eb3"
+    },
+    {
+      "name": "winapi-x86_64-pc-windows-gnu",
+      "version": "0.4.0",
+      "license": "MIT/Apache-2.0",
+      "license_file": null,
+      "repository": "https://github.com/retep998/winapi-rs",
+      "archive_sha256": "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f",
+      "vcs": {},
+      "original_manifest_sha256": "d158846cdb1259d606bfbeb050e386484cb18f14db41478568114eddb76ec43e",
+      "original_manifest_lf_sha256": "d158846cdb1259d606bfbeb050e386484cb18f14db41478568114eddb76ec43e"
+    }
+  ],
+  "upstream_review": {
+    "packages": {
+      "libappindicator-sys 0.9.0": {
+        "status": "missing_github_repository"
+      },
+      "ts-rs 10.1.0": {
+        "status": "candidates_found",
+        "source": "Aleph-Alpha/ts-rs@0ba56be43af1e438053af2b422a82fcff252f7ef",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE"
+        ]
+      },
+      "ts-rs-macros 10.1.0": {
+        "status": "candidates_found",
+        "source": "Aleph-Alpha/ts-rs@0ba56be43af1e438053af2b422a82fcff252f7ef",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE"
+        ]
+      },
+      "dlopen2 0.8.2": {
+        "status": "candidates_found",
+        "source": "OpenByteDev/dlopen2@cc80e4a0a90d499b677fdf7743699b4b3a43a989",
+        "manifest_comparison": "normalized_crlf",
+        "paths": [
+          "LICENSE"
+        ]
+      },
+      "dlopen2_derive 0.4.3": {
+        "status": "candidates_found",
+        "source": "OpenByteDev/dlopen2@cc80e4a0a90d499b677fdf7743699b4b3a43a989",
+        "manifest_comparison": "normalized_crlf",
+        "paths": [
+          "LICENSE"
+        ]
+      },
+      "alloc-stdlib 0.3.0": {
+        "status": "candidates_found",
+        "source": "dropbox/rust-alloc-no-stdlib@0a81fd6928ea3b33c8cd484aa4575d50ffb98012",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE"
+        ]
+      },
+      "jni-sys-macros 0.4.1": {
+        "status": "candidates_found",
+        "source": "jni-rs/jni-sys@64d77b7a5f119d7b55b4e2c169a4668067ff59e6",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ]
+      },
+      "objc2-app-kit 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-cloud-kit 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-core-data 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-core-foundation 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-core-graphics 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-core-image 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-core-location 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-core-text 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-core-video 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-foundation 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-io-surface 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-javascript-core 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-quartz-core 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-security 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-ui-kit 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-user-notifications 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-web-kit 0.3.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "dispatch2 0.3.1": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@8852b424193ca41602281b3d7540d7c8ed51e49a",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-encode 4.1.0": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@8d214f5477365ffcbcbb7de058c86ed9a518efb7",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2-exception-helper 0.1.1": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@8d214f5477365ffcbcbb7de058c86ed9a518efb7",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "block2 0.6.2": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@b4167b582b2f75f9a1be75495c41b765344fd03c",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "objc2 0.6.5": {
+        "status": "candidates_found",
+        "source": "madsmtm/objc2@d7d2fa23ceaa5e6096c923b081040e5d81b3b9df",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE.md"
+        ]
+      },
+      "r-efi 6.0.0": {
+        "status": "candidates_found",
+        "source": "r-efi/r-efi@7e1b0322d31d625f81a5656096330934f9cd835d",
+        "manifest_comparison": "exact",
+        "paths": [
+          "AUTHORS"
+        ]
+      },
+      "r-efi 5.3.0": {
+        "status": "candidates_found",
+        "source": "r-efi/r-efi@97b55bed1c2c91dcbf787674849f05337ff80b33",
+        "manifest_comparison": "exact",
+        "paths": [
+          "AUTHORS"
+        ]
+      },
+      "winapi-i686-pc-windows-gnu 0.4.0": {
+        "status": "missing_revision"
+      },
+      "winapi-x86_64-pc-windows-gnu 0.4.0": {
+        "status": "missing_revision"
+      },
+      "ndk 0.9.0": {
+        "status": "candidates_found",
+        "source": "rust-mobile/ndk@49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ]
+      },
+      "ndk-sys 0.6.0+11769913": {
+        "status": "candidates_found",
+        "source": "rust-mobile/ndk@49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ]
+      },
+      "ndk-context 0.1.1": {
+        "status": "candidates_found",
+        "source": "rust-windowing/android-ndk-rs@10f2ba388fca20f7349996ebae26ccda7a6fda5c",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ]
+      },
+      "selectors 0.38.0": {
+        "status": "no_matching_files",
+        "source": "servo/stylo@572ecba2d1600e7c3d490586692a209faf703baa",
+        "manifest_comparison": "exact",
+        "paths": []
+      },
+      "tauri-plugin 2.7.2": {
+        "status": "candidates_found",
+        "source": "tauri-apps/tauri@59b63ab500da9859f12d8888c3298bc29bba0b92",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE-APACHE-2.0",
+          "LICENSE-MIT",
+          "LICENSE.spdx"
+        ]
+      },
+      "tauri-plugin-wdio 1.5.0": {
+        "status": "dirty_checkout"
+      },
+      "webview2-com-macros 0.8.1": {
+        "status": "candidates_found",
+        "source": "wravery/webview2-rs@dffa41a8a46d3f5565eefbff2de57d38d399f158",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE"
+        ]
+      },
+      "webview2-com 0.39.1": {
+        "status": "candidates_found",
+        "source": "wravery/webview2-rs@edc2caf886175ccaebe86078c9cfe1ae2a187328",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE"
+        ]
+      },
+      "webview2-com-sys 0.39.1": {
+        "status": "candidates_found",
+        "source": "wravery/webview2-rs@edc2caf886175ccaebe86078c9cfe1ae2a187328",
+        "manifest_comparison": "exact",
+        "paths": [
+          "LICENSE"
+        ]
+      }
+    },
+    "sources": {
+      "Aleph-Alpha/ts-rs@0ba56be43af1e438053af2b422a82fcff252f7ef": {
+        "LICENSE": {
+          "url": "https://github.com/Aleph-Alpha/ts-rs/blob/0ba56be43af1e438053af2b422a82fcff252f7ef/LICENSE",
+          "git_blob": "c23d24d809bbcd4328c2b753a88a171500b6a760",
+          "sha256": "db7f7f8e7236a2d0b41b855b2501b7b913caebbcda6ce498637a304ad1706ce1"
+        }
+      },
+      "OpenByteDev/dlopen2@cc80e4a0a90d499b677fdf7743699b4b3a43a989": {
+        "LICENSE": {
+          "url": "https://github.com/OpenByteDev/dlopen2/blob/cc80e4a0a90d499b677fdf7743699b4b3a43a989/LICENSE",
+          "git_blob": "d38093a7a564c64ad15e459f2e0a1f86a443c8b3",
+          "sha256": "39fa265207450e77c62e90c5594a06c085b655d8374c7ced4bf7894b6bd95dd2"
+        }
+      },
+      "dropbox/rust-alloc-no-stdlib@0a81fd6928ea3b33c8cd484aa4575d50ffb98012": {
+        "LICENSE": {
+          "url": "https://github.com/dropbox/rust-alloc-no-stdlib/blob/0a81fd6928ea3b33c8cd484aa4575d50ffb98012/LICENSE",
+          "git_blob": "cd496ba72eb37e83a44958358d1f89a8a28cbc15",
+          "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+        }
+      },
+      "jni-rs/jni-sys@64d77b7a5f119d7b55b4e2c169a4668067ff59e6": {
+        "LICENSE-APACHE": {
+          "url": "https://github.com/jni-rs/jni-sys/blob/64d77b7a5f119d7b55b4e2c169a4668067ff59e6/LICENSE-APACHE",
+          "git_blob": "8f71f43fee3f78649d238238cbde51e6d7055c82",
+          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+        },
+        "LICENSE-MIT": {
+          "url": "https://github.com/jni-rs/jni-sys/blob/64d77b7a5f119d7b55b4e2c169a4668067ff59e6/LICENSE-MIT",
+          "git_blob": "2008402b8a1299cf118ea38e02116bfcc72e53c3",
+          "sha256": "1d85bd754b04ceec93e98e890edd1fa3c6a22e81bcb32135806beeccefa51cd1"
+        }
+      },
+      "madsmtm/objc2@7b1abfd750a2cacaea71d6a56ecfb83cb7de560b": {
+        "LICENSE.md": {
+          "url": "https://github.com/madsmtm/objc2/blob/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md",
+          "git_blob": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+        }
+      },
+      "madsmtm/objc2@8852b424193ca41602281b3d7540d7c8ed51e49a": {
+        "LICENSE.md": {
+          "url": "https://github.com/madsmtm/objc2/blob/8852b424193ca41602281b3d7540d7c8ed51e49a/LICENSE.md",
+          "git_blob": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+        }
+      },
+      "madsmtm/objc2@8d214f5477365ffcbcbb7de058c86ed9a518efb7": {
+        "LICENSE.md": {
+          "url": "https://github.com/madsmtm/objc2/blob/8d214f5477365ffcbcbb7de058c86ed9a518efb7/LICENSE.md",
+          "git_blob": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+        }
+      },
+      "madsmtm/objc2@b4167b582b2f75f9a1be75495c41b765344fd03c": {
+        "LICENSE.md": {
+          "url": "https://github.com/madsmtm/objc2/blob/b4167b582b2f75f9a1be75495c41b765344fd03c/LICENSE.md",
+          "git_blob": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+        }
+      },
+      "madsmtm/objc2@d7d2fa23ceaa5e6096c923b081040e5d81b3b9df": {
+        "LICENSE.md": {
+          "url": "https://github.com/madsmtm/objc2/blob/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md",
+          "git_blob": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54"
+        }
+      },
+      "r-efi/r-efi@7e1b0322d31d625f81a5656096330934f9cd835d": {
+        "AUTHORS": {
+          "url": "https://github.com/r-efi/r-efi/blob/7e1b0322d31d625f81a5656096330934f9cd835d/AUTHORS",
+          "git_blob": "79c8b7c4a1dabcfbc718b7fe6d43b1892f9850cd",
+          "sha256": "d027e91dbc9cdbb2f1190068e498bd6b61cff022b6a032b191021ba658d96111"
+        }
+      },
+      "r-efi/r-efi@97b55bed1c2c91dcbf787674849f05337ff80b33": {
+        "AUTHORS": {
+          "url": "https://github.com/r-efi/r-efi/blob/97b55bed1c2c91dcbf787674849f05337ff80b33/AUTHORS",
+          "git_blob": "7397b2bd6a8580d51fe7b23783f8f1a05fa70291",
+          "sha256": "ff92bed461f50338dd703a9ba9aee496a425957873df1d91192776e4bdf5dda7"
+        }
+      },
+      "rust-mobile/ndk@49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25": {
+        "LICENSE-APACHE": {
+          "url": "https://github.com/rust-mobile/ndk/blob/49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25/LICENSE-APACHE",
+          "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        "LICENSE-MIT": {
+          "url": "https://github.com/rust-mobile/ndk/blob/49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25/LICENSE-MIT",
+          "git_blob": "9cf106272ac3b56b0c4c80218e8fc10a664ca5f4",
+          "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+        }
+      },
+      "rust-windowing/android-ndk-rs@10f2ba388fca20f7349996ebae26ccda7a6fda5c": {
+        "LICENSE-APACHE": {
+          "url": "https://github.com/rust-windowing/android-ndk-rs/blob/10f2ba388fca20f7349996ebae26ccda7a6fda5c/LICENSE-APACHE",
+          "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        "LICENSE-MIT": {
+          "url": "https://github.com/rust-windowing/android-ndk-rs/blob/10f2ba388fca20f7349996ebae26ccda7a6fda5c/LICENSE-MIT",
+          "git_blob": "9cf106272ac3b56b0c4c80218e8fc10a664ca5f4",
+          "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+        }
+      },
+      "servo/stylo@572ecba2d1600e7c3d490586692a209faf703baa": {},
+      "tauri-apps/tauri@59b63ab500da9859f12d8888c3298bc29bba0b92": {
+        "LICENSE-APACHE-2.0": {
+          "url": "https://github.com/tauri-apps/tauri/blob/59b63ab500da9859f12d8888c3298bc29bba0b92/LICENSE-APACHE-2.0",
+          "git_blob": "f433b1a53f5b830a205fd2df78e2b34974656c7b",
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        "LICENSE-MIT": {
+          "url": "https://github.com/tauri-apps/tauri/blob/59b63ab500da9859f12d8888c3298bc29bba0b92/LICENSE-MIT",
+          "git_blob": "b08530d59433b3060f4fad8751ac2610c0b0aff3",
+          "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d"
+        },
+        "LICENSE.spdx": {
+          "url": "https://github.com/tauri-apps/tauri/blob/59b63ab500da9859f12d8888c3298bc29bba0b92/LICENSE.spdx",
+          "git_blob": "4080281f12fc44a831babb7bb4f531aeb070078b",
+          "sha256": "5e834fe9788c524210deda859c46a550ffa5aa0cba9ea0572f0d81120e97c008"
+        }
+      },
+      "wravery/webview2-rs@dffa41a8a46d3f5565eefbff2de57d38d399f158": {
+        "LICENSE": {
+          "url": "https://github.com/wravery/webview2-rs/blob/dffa41a8a46d3f5565eefbff2de57d38d399f158/LICENSE",
+          "git_blob": "de9a7e660e173136b351982a34f715af424ff812",
+          "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73"
+        }
+      },
+      "wravery/webview2-rs@edc2caf886175ccaebe86078c9cfe1ae2a187328": {
+        "LICENSE": {
+          "url": "https://github.com/wravery/webview2-rs/blob/edc2caf886175ccaebe86078c9cfe1ae2a187328/LICENSE",
+          "git_blob": "de9a7e660e173136b351982a34f715af424ff812",
+          "sha256": "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73"
+        }
+      }
+    }
+  }
+}

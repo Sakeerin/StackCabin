@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **2 December 2026**.
+Development version: **0.1.0**, checked on **4 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -94,6 +94,30 @@ production acceptance gate remains open.
   runtime packs; distributed QA apps exclude E2E plugins. See [QA usage](QA_DESKTOP.md).
 
 ## Current verification
+
+On 4 December the [upstream review](cargo-notice-review-20261204.json)
+identified revision-pinned license or attribution files for 37 of the 42 crate
+versions without a root notice. The reported manifests match the crate archives,
+including two `dlopen2` manifests that differ only in line endings. Reviewers
+should read the package-specific terms in the objc2 workspace and the license
+section of the r-efi README alongside its AUTHORS file.
+[objc2 licensing](https://github.com/madsmtm/objc2/blob/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md)
+and [r-efi licensing](https://github.com/r-efi/r-efi/blob/7e1b0322d31d625f81a5656096330934f9cd835d/README.md#license).
+
+Two additional versions have manually verified sources:
+
+- `libappindicator-sys 0.9.0` identifies the repository in its archived CHANGELOG.
+  Its original manifest matches the committed `sys/Cargo.toml` byte for byte.
+  The root LICENSE-APACHE and LICENSE-MIT match the copies in the locked sibling
+  `libappindicator 0.9.0` archive. [Upstream tree](https://github.com/tauri-apps/libappindicator-rs/tree/eafd1e3682a1247f595410266091e9684021cb6f)
+- `selectors 0.38.0` declares MPL-2.0 in the manifest. Its archived `lib.rs`
+  matches the pinned source containing the MPL header.
+  [Source header](https://github.com/servo/stylo/blob/572ecba2d1600e7c3d490586692a209faf703baa/selectors/lib.rs#L1)
+
+The two winapi GNU import-library crates at 0.4.0 lack archived VCS revisions,
+and `tauri-plugin-wdio 1.5.0` was published from a dirty checkout. Their exact
+source provenance remains open. The December 2 installer contents and public
+redistribution review are tracked separately.
 
 On 2 December the source inventory was refreshed from all 563 locked crates.io
 archives. It now includes 943 root-level notice files from 521 crate versions,

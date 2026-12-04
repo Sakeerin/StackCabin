@@ -1,5 +1,6 @@
 """Compare bundled root-level Cargo notices with the archives pinned by Cargo.lock."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -8,6 +9,8 @@ import re
 import sys
 import tarfile
 import tomllib
+
+from cargo_notice_upstream import upstream_review
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +45,8 @@ def verify_archive(cache, package, body):
             stream.seek(0)
             files = {}
             metadata = None
+            vcs_info = {}
+            original_manifest = None
             with tarfile.open(fileobj=stream, mode="r|gz") as members:
                 for member in members:
                     directory, _, filename = member.name.rpartition("/")
@@ -55,6 +60,10 @@ def verify_archive(cache, package, body):
                     elif filename == "Cargo.toml":
                         manifest = members.extractfile(member).read().decode("utf-8")
                         metadata = tomllib.loads(manifest)["package"]
+                    elif filename == ".cargo_vcs_info.json":
+                        vcs_info = json.load(members.extractfile(member))
+                    elif filename == "Cargo.toml.orig":
+                        original_manifest = members.extractfile(member).read()
             # Compare complete bodies in inventory order, including attribution and whitespace.
             filenames = [
                 f for f in re.findall(r"^--- ([^\n]+) ---$", body, re.M)
@@ -80,11 +89,25 @@ def verify_archive(cache, package, body):
                 "license": metadata.get("license"),
                 "license_file": metadata.get("license-file"),
                 "repository": metadata.get("repository"),
+                "archive_sha256": package["checksum"],
+                "vcs": vcs_info,
+                "original_manifest_sha256": (
+                    hashlib.sha256(original_manifest).hexdigest()
+                    if original_manifest is not None else None
+                ),
+                "original_manifest_lf_sha256": (
+                    hashlib.sha256(original_manifest.replace(b"\r\n", b"\n")).hexdigest()
+                    if original_manifest is not None else None
+                ),
             }
     raise ValueError(f"{prefix}: missing checksum-matched archive; run cargo fetch --locked")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--upstream", action="store_true",
+                        help="look up revision-pinned GitHub notice candidates for manual review")
+    args = parser.parse_args()
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))
     inventory = (ROOT / "resources/THIRD_PARTY_NOTICES.txt").read_text(encoding="utf-8")
     sections = bundled_sections(inventory)
@@ -107,11 +130,14 @@ def main():
             gaps.append(gap)
     if sections:
         raise ValueError(f"Unexpected Cargo sections outside the lockfile: {list(sections)}")
-    print(json.dumps({
+    report = {
         "verified_archives": checked,
         "verified_root_notice_files": file_count,
         "packages_without_root_notice_files": gaps,
-    }, indent=2))
+    }
+    if args.upstream:
+        report["upstream_review"] = upstream_review(gaps)
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

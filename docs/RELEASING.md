@@ -628,6 +628,18 @@ source inventory. To refresh it for all platforms, run `cargo fetch --locked`,
 with Python 3.11+ to compare the inventory against the SHA-256-pinned crate
 archives. The JSON output identifies crates without root-level license or
 attribution files and includes their declared license and repository for review.
+For the upstream evidence, run `python scripts/verify-cargo-notices.py --upstream`
+with an authenticated GitHub CLI. Each look-up uses the repository, commit and
+crate path from a checksum-matched archive. It compares the archived original
+manifest with the Git blob and records whether only CRLF normalization was needed.
+For matching manifests the report lists notice candidates in the crate directory
+and its ancestors, including their license directories. Each candidate has an
+immutable URL, Git blob ID and SHA-256. Dirty checkouts, missing provenance and
+unmatched manifests are flagged for investigation. Inspect the actual text for
+scope, attribution and source obligations before adding a notice to an installer.
+The [4 December evidence](cargo-notice-review-20261204.json) records this check
+for the current preview.
+
 When a build machine has a partial Cargo cache, generation
 retains existing license files for the same crates.io package and exact version
 from `resources/THIRD_PARTY_NOTICES.txt`. New versions use their own license
