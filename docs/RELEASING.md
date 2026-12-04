@@ -640,6 +640,16 @@ scope, attribution and source obligations before adding a notice to an installer
 The [4 December evidence](cargo-notice-review-20261204.json) records this check
 for the current preview.
 
+For reviewed crates without root notices, the installer inventory includes their
+declared license and the publisher's notice or attribution text when available.
+The checked-in [source map](../resources/cargo-notices/sources.json) binds each
+entry to a crate version and archive checksum. It pairs each immutable upstream
+URL with a SHA-256. Builds verify the local source bytes before including them,
+so rebuilding offline needs no upstream lookup. To check a finished installer,
+extract its `THIRD_PARTY_NOTICES.txt` and pass the file to
+`python scripts/verify-cargo-notices.py --inventory PATH` from the matching
+source checkout after `cargo fetch --locked`.
+
 When a build machine has a partial Cargo cache, generation
 retains existing license files for the same crates.io package and exact version
 from `resources/THIRD_PARTY_NOTICES.txt`. New versions use their own license

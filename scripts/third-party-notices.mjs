@@ -9,6 +9,7 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
+import { createHash } from "node:crypto";
 import { root } from "./catalog-lib.mjs";
 
 const resources = path.join(root, "resources");
@@ -110,17 +111,49 @@ try {
   /* Inventory can be generated before Cargo fetches packages. */
 }
 const cargo = await readFile(path.join(root, "Cargo.lock"), "utf8");
+const noticeDir = path.join(resources, "cargo-notices");
+const upstream = JSON.parse(
+  await readFile(path.join(noticeDir, "sources.json"), "utf8"),
+);
+async function reviewedNotices(entry, checksum, name) {
+  if (!checksum || checksum !== entry.archive_sha256)
+    throw new Error(`Reviewed archive checksum mismatch for ${name}`);
+  const lines = [`Declared license (Cargo.toml): ${entry.license}`];
+  if (entry.reference) lines.push(`Source reference: ${entry.reference}`);
+  if (entry.note) lines.push(entry.note);
+  for (const url of entry.notices) {
+    const digest = upstream.files[url];
+    if (!/^[a-f0-9]{64}$/.test(digest))
+      throw new Error(`Missing upstream notice digest for ${url}`);
+    const bytes = await readFile(path.join(noticeDir, digest + ".txt"));
+    if (createHash("sha256").update(bytes).digest("hex") !== digest)
+      throw new Error(`Upstream notice checksum mismatch for ${url}`);
+    lines.push(
+      "",
+      `Upstream file: ${url}`,
+      `SHA-256: ${digest}`,
+      bytes.toString("utf8").replaceAll("\r\n", "\n"),
+    );
+  }
+  return lines.join("\n");
+}
+
 for (const block of cargo.split("[[package]]").slice(1)) {
   if (!/^source = "registry\+/m.test(block)) continue;
   const name = block.match(/^name = "([^"]+)"/m)?.[1];
   const version = block.match(/^version = "([^"]+)"/m)?.[1];
   const url = `https://crates.io/crates/${name}/${version}`;
-  const retained =
+  const cratesIo =
     /^source = "registry\+https:\/\/github\.com\/rust-lang\/crates\.io-index"\r?$/m.test(
       block,
-    )
-      ? retainedCargo.get(url)
-      : undefined;
+    );
+  const reviewed = cratesIo && upstream.packages[`${name} ${version}`];
+  const heading = `\n========== Cargo: ${name} ${version} ==========\n${url}\n`;
+  if (reviewed) {
+    const checksum = block.match(/^checksum = "([a-f0-9]{64})"\r?$/m)?.[1];
+    sections.push(heading + (await reviewedNotices(reviewed, checksum, name)));
+    continue;
+  }
   let text =
     "Not cached on this platform; inspect this crate's source archive for other target platforms.\n";
   for (const source of registries) {
@@ -134,7 +167,7 @@ for (const block of cargo.split("[[package]]").slice(1)) {
     }
   }
   sections.push(
-    `\n========== Cargo: ${name} ${version} ==========\n${url}\n${completeCargoNotices(text, retained)}`,
+    heading + completeCargoNotices(text, cratesIo && retainedCargo.get(url)),
   );
 }
 const catalog = JSON.parse(

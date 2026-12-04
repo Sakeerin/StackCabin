@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   copyFile,
   mkdir,
@@ -23,10 +24,15 @@ test("regeneration preserves exact-version license texts through partial and emp
   const cargo = path.join(root, "cargo");
   const crate = path.join(cargo, "registry", "src", "index", "example-1.0.0");
   const output = path.join(root, "resources", "THIRD_PARTY_NOTICES.txt");
+  const upstreamDir = path.join(root, "resources", "cargo-notices");
   const lock = (version) =>
     `[[package]]\nname = "example"\nversion = "${version}"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n`;
-  for (const dir of [scriptDir, catalog, crate])
+  for (const dir of [scriptDir, catalog, crate, upstreamDir])
     await mkdir(dir, { recursive: true });
+  await writeFile(
+    path.join(upstreamDir, "sources.json"),
+    '{"packages":{},"files":{}}',
+  );
   for (const file of ["catalog-lib.mjs", "third-party-notices.mjs"]) {
     await copyFile(
       path.join(import.meta.dirname, file),
@@ -76,4 +82,47 @@ test("regeneration preserves exact-version license texts through partial and emp
   await writeFile(path.join(catalog, "catalog.json"), "{");
   await assert.rejects(generate());
   assert.equal(await readFile(output, "utf8"), next);
+
+  await writeFile(path.join(catalog, "catalog.json"), '{"artifacts":[]}');
+  const text = "Upstream attribution\r\nSecond line\n";
+  const digest = createHash("sha256").update(text).digest("hex");
+  const url = "https://example.test/reviewed/LICENSE";
+  const archive = "a".repeat(64);
+  await writeFile(
+    path.join(upstreamDir, "sources.json"),
+    JSON.stringify({
+      packages: {
+        "example 2.0.0": {
+          archive_sha256: archive,
+          license: "MIT",
+          notices: [url],
+        },
+      },
+      files: { [url]: digest },
+    }),
+  );
+  const pinned = lock("2.0.0") + `checksum = "${archive}"\n`;
+  await writeFile(path.join(root, "Cargo.lock"), pinned);
+  const file = path.join(upstreamDir, digest + ".txt");
+  await writeFile(file, text);
+  const reviewed = await generate();
+  assert.ok(
+    reviewed.includes(
+      `Declared license (Cargo.toml): MIT\n\nUpstream file: ${url}\nSHA-256: ${digest}\nUpstream attribution\nSecond line\n`,
+    ),
+  );
+  await writeFile(file, "corrupt");
+  await assert.rejects(generate(), /Upstream notice checksum mismatch/);
+  assert.equal(await readFile(output, "utf8"), reviewed);
+  await writeFile(
+    path.join(root, "Cargo.lock"),
+    pinned.replace(archive, "b".repeat(64)),
+  );
+  await assert.rejects(generate(), /Reviewed archive checksum mismatch/);
+  assert.equal(await readFile(output, "utf8"), reviewed);
+  await writeFile(path.join(root, "Cargo.lock"), lock("2.0.1"));
+  assert.doesNotMatch(
+    await generate(),
+    /Upstream attribution|Declared license/,
+  );
 });
