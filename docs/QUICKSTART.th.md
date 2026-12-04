@@ -55,6 +55,13 @@ Windows อาจขอสิทธิ์ผู้ดูแลระบบสำ
 บน GitHub runner แล้ว ผลทดสอบอยู่ใน `windows-offline-installation-evidence`
 ส่วนการรับรองเครื่องสะอาดยังต้องทดสอบตาม [คู่มือ VM](VM_ACCEPTANCE.md)
 
+สำหรับทดสอบ Windows 10/11 บน VM ให้ใช้
+[เครื่องมือทดสอบวันที่ 4 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/47350239940/artifacts/15850745033)
+คู่กับตัวติดตั้งและชุดออฟไลน์ข้างต้น ทั้งสามไฟล์ดาวน์โหลดได้ถึงวันที่ 11 ธันวาคม 2026
+ตรวจ SHA-256 ของ ZIP เครื่องมือทดสอบก่อนแตกไฟล์ แล้วใช้
+`installer-availability.json` ในชุดนั้นจับคู่กับ ZIP ตัวติดตั้งตามคู่มือ VM
+SHA-256 ของเครื่องมือรุ่นนี้คือ `b17b430f6ed69f1ae437a52bb8f438b702678e575509621761ff47e0b6427958`
+
 สร้างชุดออฟไลน์ใหม่ที่ดาวน์โหลดจาก GitHub ได้ด้วย workflow
 **Build and verify the Windows offline bundle** โดยกรอก run ID ของ
 **Build and verify development installers** ที่สำเร็จแล้วและโค้ดแอปยังตรงกัน

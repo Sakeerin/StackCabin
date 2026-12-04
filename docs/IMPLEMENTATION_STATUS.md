@@ -307,8 +307,19 @@ the reviewed publisher source bytes. Twelve native-stack regression tests cover
 corrupt/substituted archives, missing provenance and incompatible macOS baselines.
 
 The 4 December normal installers and Windows offline bundle use `66f1b5d`.
-The 24 November Windows VM kit is paired with the 20 November `e63c82c`
-installer documented in the [VM guide](VM_ACCEPTANCE.md).
+The [4 December Windows VM kit](https://github.com/Sakeerin/StackCabin/actions/runs/47350239940/artifacts/15850745033)
+pairs with the [Windows installer](https://github.com/Sakeerin/StackCabin/actions/runs/47301937841/artifacts/15824313873)
+and [offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/47309524781/artifacts/15827998289)
+from that source. All three downloads expire on 11 December 2026. The kit ZIP
+has SHA-256 `b17b430f6ed69f1ae437a52bb8f438b702678e575509621761ff47e0b6427958`.
+Local copies of all three ZIPs matched their GitHub artifact digests. The
+installer EXE in both distributions matched the kit's checksum; all 25
+offline manifest entries passed size and SHA-256 checks against the manifest
+identified by the hosted verification receipt.
+On the hosted Windows runner the portable wrapper ran as a standard user,
+served five projects with their selected runtimes and verified MariaDB and
+PostgreSQL dump/restore. The [VM guide](VM_ACCEPTANCE.md) describes how to
+pair the files and run the checks on a clean desktop.
 They retain exact-byte recovery of the pinned CA archive and the file-backed
 startup probes from `c763b6d`. The earlier release-tool increment added packaging
 admission; the 7 November publisher-refresh and runtime-pack increments hardened
