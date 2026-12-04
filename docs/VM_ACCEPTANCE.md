@@ -8,13 +8,12 @@ Required machines are Windows 10 22H2 x64, Windows 11 x64, macOS 14 Intel and
 Apple Silicon, and Ubuntu Desktop 22.04/24.04 x64. Rosetta checks supplement a
 native Intel VM; they do not replace it.
 
-Current normal preview installers from source `e63c82c` were verified in
-[run 44693797678](https://github.com/Sakeerin/StackCabin/actions/runs/44693797678)
-on 20 November for Windows x64, Ubuntu x64 and macOS ARM/Intel. Downloads expire
-on 27 November. Use [current preview discovery](PREVIEW_INSTALLERS.md), download
-the matching `development-installers-*` artifact and verify `SHA256SUMS.txt`.
-The same Ubuntu 22.04 deb and AppImage also passed
-[execution on Ubuntu 24.04](https://github.com/Sakeerin/StackCabin/actions/runs/44694772699).
+Select the Windows x64, Ubuntu x64 or macOS ARM/Intel build from the
+[installer verification table](https://github.com/Sakeerin/StackCabin/blob/main/docs/IMPLEMENTATION_STATUS.md#current-verification).
+For a new test cycle, use [preview discovery](https://github.com/Sakeerin/StackCabin/blob/main/docs/PREVIEW_INSTALLERS.md)
+to locate available downloads. Record the selected run and verify its
+`SHA256SUMS.txt`. For a Windows kit already in hand, use the installer recorded
+inside that kit as described below.
 These are normal builds without E2E instrumentation and retain the signed
 development catalog. Earlier `2b3836e` installers passed startup on
 [macOS 14 ARM](https://github.com/Sakeerin/StackCabin/actions/runs/41270976722) and
@@ -25,13 +24,10 @@ on the listed OS/architecture combinations.
 
 ## Windows runtime test kit
 
-The complete offline bundle uses the same `e63c82c` source as the normal
-installer above and passed both assembly and actual installation in
-[44694777349](https://github.com/Sakeerin/StackCabin/actions/runs/44694777349).
-Its seven-day artifacts expire on 27 November. Availability was checked before
-download; the unchanged closed source guard independently verified the exact
-app inputs and all five catalog/prerequisite hashes. The small verification ZIP
-retains the selected producer's availability report alongside source/preflight.
+Use the complete Windows offline bundle built with the kit's installer run.
+Its `windows-offline-verification` artifact includes the producer availability,
+source and preflight reports along with the bundle ZIP digest in
+`ARTIFACT_RECEIPT.json`. Save both before the seven-day download period ends.
 
 The **Build and verify the Windows offline bundle** workflow now has a separate
 hosted installation job. It downloads the produced artifact and invokes its
@@ -62,12 +58,22 @@ hosted Windows runner. Use the following files to pair the kit with a VM test:
 - `INSTALLER_SHA256SUMS.txt` contains the expected hash of the extracted installer.
 - `SOURCE_COMMIT.txt` and `SHA256SUMS.txt` identify the kit source and executable.
 
-The [24 November Windows VM kit](https://github.com/Sakeerin/StackCabin/actions/runs/45315324381/artifacts/14885163169)
-pairs with [Windows preview 44693797678](https://github.com/Sakeerin/StackCabin/actions/runs/44693797678/artifacts/14609688007).
-Both use application source `e63c82c`. Check the downloaded kit ZIP against
-SHA-256 `66c2c069efe228f958c464604bff1e79b7b5c39743ae0f6be2eb74966afcb619`
-before extraction. The kit download expires on 1 December and the installer
-download expires on 27 November 2026.
+Verify the kit ZIP against its GitHub artifact digest before extraction.
+From the extracted kit directory, use PowerShell to check the normal installer
+ZIP before copying it to the VM. Adjust the path for the downloaded ZIP.
+
+```powershell
+$selected = Get-Content -Raw -LiteralPath 'installer-availability.json' | ConvertFrom-Json
+$source = (Get-Content -Raw -LiteralPath 'SOURCE_COMMIT.txt').Trim()
+if ($source -ne $selected.sourceCommit) { throw 'Kit and installer source commits differ' }
+$zip = Get-FileHash -Algorithm SHA256 -LiteralPath '../windows-installer.zip'
+if ($zip.Hash -ne $selected.artifacts[0].archiveSha256) { throw 'Wrong installer ZIP for this kit' }
+```
+
+The `runUrl` and `artifacts[0].url` fields identify the exact producer and
+download. After extraction, compare the EXE's SHA-256 against
+`INSTALLER_SHA256SUMS.txt`. The offline bundle's `StackCabin-setup.exe` must
+have this same digest. Keep the verified files together for disconnected runs.
 
 This internal QA harness needs no system Rust, npm,
 PHP, Node or database installation. Install StackCabin first so its Microsoft
