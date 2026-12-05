@@ -3,7 +3,7 @@ use crate::{
     store::{atomic_write, safe_relative, Store},
 };
 use anyhow::{Context, Result};
-use std::{collections::BTreeMap, path::Path};
+use std::{collections::BTreeMap, io::Read, path::Path};
 
 pub fn detect(path: &Path) -> Result<ProjectSpec> {
     let root = dunce::canonicalize(path).context("Project folder does not exist")?;
@@ -79,7 +79,52 @@ pub fn detect(path: &Path) -> Result<ProjectSpec> {
         spec.runtimes.retain(|r| r.component != "node");
         spec.processes.retain(|p| p.name != "vite");
     }
+    for runtime in &mut spec.runtimes {
+        let files: &[&str] = match runtime.component.as_str() {
+            "node" => &[".nvmrc", ".node-version"],
+            "php" => &[".php-version"],
+            _ => continue,
+        };
+        if let Some(version) = files.iter().find_map(|file| version_hint(&root.join(file))) {
+            runtime.version = version;
+        }
+    }
     Ok(spec)
+}
+
+fn version_hint(path: &Path) -> Option<String> {
+    const MAX_BYTES: u64 = 4096;
+    let metadata = path.symlink_metadata().ok()?;
+    if !metadata.is_file() || metadata.len() > MAX_BYTES {
+        return None;
+    }
+    let mut text = String::new();
+    std::fs::File::open(path)
+        .ok()?
+        .take(MAX_BYTES + 1)
+        .read_to_string(&mut text)
+        .ok()?;
+    if text.len() as u64 > MAX_BYTES {
+        return None;
+    }
+    let mut values = text
+        .trim_start_matches('\u{feff}')
+        .lines()
+        .map(|line| line.split('#').next().unwrap_or_default().trim())
+        .filter(|line| !line.is_empty());
+    let value = values.next()?;
+    let version = value.strip_prefix('v').unwrap_or(value);
+    if values.next().is_some() || version.split('.').count() > 3 || !numeric_version(version) {
+        return None;
+    }
+    Some(version.to_owned())
+}
+
+fn numeric_version(version: &str) -> bool {
+    version.len() <= 32
+        && version
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
 }
 
 pub(crate) fn locked_node_manager(root: &Path) -> &'static str {
@@ -214,15 +259,7 @@ pub fn validate_spec(spec: &ProjectSpec) -> Result<()> {
                 && components.insert(&runtime.component),
             "Choose at most one PHP and one Node.js version per project"
         );
-        anyhow::ensure!(
-            !runtime.version.is_empty()
-                && runtime.version.len() <= 32
-                && runtime
-                    .version
-                    .split('.')
-                    .all(|v| !v.is_empty() && v.bytes().all(|c| c.is_ascii_digit())),
-            "Invalid runtime version"
-        );
+        anyhow::ensure!(numeric_version(&runtime.version), "Invalid runtime version");
     }
     if let Some(database) = &spec.database {
         if matches!(database.engine, DatabaseEngine::Sqlite) {

@@ -126,6 +126,13 @@ Production releases remain subject to the release gates below.
 5. Choose **Start** and open its local URL. Use Logs for command output.
 6. Optionally create an SQLite, MariaDB, or PostgreSQL database in the Database tab.
 
+On import, an existing `stackcabin.json` provides the saved runtime selections.
+For other projects, StackCabin reads a numeric Node.js version from `.nvmrc`
+first, then `.node-version`, and a PHP version from `.php-version` in the
+selected folder. Values such as `22`, `v22.12.0` and `8.4` appear in the review.
+If neither file supplies a usable Node.js version (for example, `lts/*`),
+the preset supplies the default. You can change an unavailable version before setup.
+
 Framework installers may require an internet connection. Dependencies containing
 native extensions may additionally need the platform's compiler toolchain; the
 application does not claim to replace arbitrary third-party build tools.

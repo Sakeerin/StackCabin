@@ -246,6 +246,85 @@ fn direct_node_entry_and_build_only_laravel_use_their_folders_package_manager() 
 }
 
 #[test]
+fn import_detects_language_version_files_and_preserves_the_reviewed_selection() {
+    let temp = TempDir::new().unwrap();
+    let core = core(&temp);
+    let root = temp.path().join("ร้านค้า runtime");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::write(root.join("artisan"), "").unwrap();
+    std::fs::write(root.join("package.json"), r#"{"scripts":{"dev":"vite"}}"#).unwrap();
+    std::fs::write(root.join(".node-version"), "24").unwrap();
+    std::fs::write(
+        root.join(".nvmrc"),
+        "\u{feff}# project version\r\nv22 # LTS\r\n",
+    )
+    .unwrap();
+    std::fs::write(root.join(".php-version"), "8.4\n").unwrap();
+    let spec = project::detect(&root).unwrap();
+    let pins = |spec: &ProjectSpec| {
+        spec.runtimes
+            .iter()
+            .map(|r| (r.component.clone(), r.version.clone()))
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    assert_eq!(pins(&spec)["node"], "22");
+    assert_eq!(pins(&spec)["php"], "8.4");
+    let plan = core
+        .project_plan(Some(&root), Preset::Laravel, Some(spec.clone()))
+        .unwrap();
+    assert!(!root.join("stackcabin.json").exists());
+    let saved = core.import(&root, spec, false).unwrap();
+    for runtime in &saved.spec.runtimes {
+        let reviewed = plan
+            .requirements
+            .iter()
+            .find(|r| r.component == runtime.component)
+            .unwrap();
+        assert_eq!(runtime.version, reviewed.version);
+    }
+    std::fs::write(root.join(".nvmrc"), "24").unwrap();
+    std::fs::write(root.join(".php-version"), "8.5").unwrap();
+    assert_eq!(pins(&project::detect(&root).unwrap()), pins(&saved.spec));
+}
+
+#[test]
+fn unsupported_hints_fall_back_and_an_unavailable_numeric_pin_stays_visible() {
+    let temp = TempDir::new().unwrap();
+    let core = core(&temp);
+    let root = temp.path();
+    std::fs::write(root.join("package.json"), "{}").unwrap();
+    std::fs::write(root.join(".php-version"), "8.4").unwrap();
+    std::fs::write(root.join(".node-version"), "22.99.99\n").unwrap();
+    for hint in [
+        "lts/*",
+        "^22",
+        "22\n24",
+        "22..1",
+        "22.1.0.1",
+        "# empty",
+        &" ".repeat(4097),
+    ] {
+        std::fs::write(root.join(".nvmrc"), hint).unwrap();
+        let spec = project::detect(root).unwrap();
+        assert_eq!(spec.runtimes.len(), 1);
+        assert_eq!(spec.runtimes[0].version, "22.99.99");
+    }
+    let spec = project::detect(root).unwrap();
+    let plan = core
+        .project_plan(Some(root), spec.preset.clone(), Some(spec))
+        .unwrap();
+    let node = plan
+        .requirements
+        .iter()
+        .find(|r| r.component == "node")
+        .unwrap();
+    assert_eq!(node.version, "22.99.99");
+    assert!(node.artifact_id.is_none());
+    std::fs::remove_file(root.join(".node-version")).unwrap();
+    assert_eq!(project::detect(root).unwrap().runtimes[0].version, "24");
+}
+
+#[test]
 fn importing_keeps_the_runtime_versions_reviewed_for_each_language() {
     let temp = TempDir::new().unwrap();
     let core = core(&temp);
