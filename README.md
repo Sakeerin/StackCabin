@@ -16,21 +16,23 @@ for current-artifact discovery and checksum verification. Contributors can run
 `node .github/scripts/preview-installers.mjs` to locate the latest successful
 main-branch build with all four platform artifacts still available.
 
-The [4 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/47301937841)
-include per-project PHP and Node.js version selection when creating or importing a project.
-These builds use `66f1b5d` and include 943 license and attribution files verified against the locked Rust archives, plus upstream notice texts for 40 additional crate versions.
+The [5 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/47534842880)
+use `582aa1c`. Importing a project preselects PHP and Node.js versions from
+the version files in its folder. You can review and override both selections.
+Each installer includes the 943 license and attribution files verified against
+the locked Rust archives, plus upstream notices for 40 additional crate versions.
 Choose the matching `development-installers-*` artifact for Windows x64 (NSIS),
 Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
-download with its `SHA256SUMS.txt`. GitHub retains these downloads until 11 December.
+download with its `SHA256SUMS.txt`. GitHub retains these downloads until 12 December.
 Signing and clean-machine certification remain release gates.
 
-The 4 December Windows offline development bundle uses the same commit and
-passed installation on a hosted Windows runner. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/47309524781)
+The 5 December Windows offline development bundle uses the same commit and
+passed installation on a hosted Windows runner. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/47535631685)
 Download `development-offline-windows-x64` and use its `offline-windows-x64/`
 folder after extraction. `windows-offline-verification` contains the ZIP checksum,
 source, availability and preflight reports; `windows-offline-installation-evidence`
 records eleven tools, database backup/restore and preserved app data on a hosted
-Windows runner. These offline artifacts expire on 11 December.
+Windows runner. These offline artifacts expire on 12 December.
 
 Historical internal [Unix QA desktop packs](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
 included matching offline PHP 8.4/8.5, Node 22/24 and database runtimes for Linux,

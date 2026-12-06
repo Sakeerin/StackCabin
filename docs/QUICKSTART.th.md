@@ -8,8 +8,8 @@
 เลือก run ล่าสุดที่สำเร็จและยังมีไฟล์ให้ดาวน์โหลดจาก
 [Build and verify development installers](https://github.com/Sakeerin/StackCabin/actions/workflows/preview-installers.yml)
 หรือดู [วิธีค้นหาชุดที่ยังไม่หมดอายุ](PREVIEW_INSTALLERS.md)
-ชุดวันที่ 4 ธันวาคม 2026 จาก commit `66f1b5d` ผ่านครบทั้งสี่เป้าหมายใน
-[run 47301937841](https://github.com/Sakeerin/StackCabin/actions/runs/47301937841) และเก็บถึงวันที่ 11 ธันวาคม
+ชุดวันที่ 5 ธันวาคม 2026 จาก commit `582aa1c` ผ่านครบทั้งสี่เป้าหมายใน
+[run 47534842880](https://github.com/Sakeerin/StackCabin/actions/runs/47534842880) และเก็บถึงวันที่ 12 ธันวาคม
 เลือก Artifact `development-installers-windows-latest` แล้วแตก ZIP และตรวจไฟล์
 ตาม `SHA256SUMS.txt` ไฟล์ติดตั้งอยู่ในโฟลเดอร์ `nsis/` ส่วนแพ็กเกจจากการ build เอง
 อยู่ใน `target/release/bundle/nsis/` Artifact เก็บไว้ 7 วัน
@@ -47,17 +47,19 @@ Windows อาจขอสิทธิ์ผู้ดูแลระบบสำ
 เป็นไฟล์สุดท้ายเมื่อสำเร็จเท่านั้น บันทึกความครบถ้วนนี้ครอบคลุม catalog และ runtime
 ส่วนการตรวจตัวติดตั้ง Windows กับ prerequisites ใช้ manifest ของชุดเต็มอีกชั้นหนึ่ง
 
-ชุดออฟไลน์วันที่ 4 ธันวาคม 2026 ดาวน์โหลดได้จาก
-[run 47309524781](https://github.com/Sakeerin/StackCabin/actions/runs/47309524781)
+ชุดออฟไลน์วันที่ 5 ธันวาคม 2026 ดาวน์โหลดได้จาก
+[run 47535631685](https://github.com/Sakeerin/StackCabin/actions/runs/47535631685)
 เลือก `development-offline-windows-x64` แล้วใช้โฟลเดอร์ `offline-windows-x64/`
-หลังแตก ZIP ชุดนี้ใช้ commit `66f1b5d` และเก็บถึงวันที่ 11 ธันวาคม
+หลังแตก ZIP ชุดนี้ใช้ commit `582aa1c` และเก็บถึงวันที่ 12 ธันวาคม
 ผ่านการติดตั้งจริง ตรวจ runtime 11 รายการ สำรอง/กู้คืนฐานข้อมูล และเปิดข้อมูลเดิม
 บน GitHub runner แล้ว ผลทดสอบอยู่ใน `windows-offline-installation-evidence`
 ส่วนการรับรองเครื่องสะอาดยังต้องทดสอบตาม [คู่มือ VM](VM_ACCEPTANCE.md)
 
 สำหรับทดสอบ Windows 10/11 บน VM ให้ใช้
 [เครื่องมือทดสอบวันที่ 4 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/47350239940/artifacts/15850745033)
-คู่กับตัวติดตั้งและชุดออฟไลน์ข้างต้น ทั้งสามไฟล์ดาวน์โหลดได้ถึงวันที่ 11 ธันวาคม 2026
+คู่กับ [ตัวติดตั้งวันที่ 4 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/47301937841/artifacts/15824313873)
+และ [ชุดออฟไลน์รุ่นเดียวกัน](https://github.com/Sakeerin/StackCabin/actions/runs/47309524781/artifacts/15827998289)
+ทั้งสามไฟล์ดาวน์โหลดได้ถึงวันที่ 11 ธันวาคม 2026
 ตรวจ SHA-256 ของ ZIP เครื่องมือทดสอบก่อนแตกไฟล์ แล้วใช้
 `installer-availability.json` ในชุดนั้นจับคู่กับ ZIP ตัวติดตั้งตามคู่มือ VM
 SHA-256 ของเครื่องมือรุ่นนี้คือ `b17b430f6ed69f1ae437a52bb8f438b702678e575509621761ff47e0b6427958`
@@ -92,7 +94,7 @@ job แรกของ workflow รวมและตรวจไฟล์โด
 และเก็บไว้ 7 วัน แพ็กเกจเหล่านี้ยังไม่ได้เผยแพร่เป็น release สาธารณะ
 
 Linux มี `.deb` และ `.AppImage` โดยไฟล์ที่สร้างบน Ubuntu 22.04 ผ่านการเปิดแอป
-บน Ubuntu 24.04 แล้ว ([ผลทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/47309526578))
+บน Ubuntu 24.04 แล้ว ([ผลทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/47535627374))
 การรัน AppImage บนเครื่องที่ไม่มี FUSE ใช้:
 
 ```sh
