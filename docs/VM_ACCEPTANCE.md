@@ -59,6 +59,20 @@ hosted Windows runner. Use the following files to pair the kit with a VM test:
 - `SOURCE_COMMIT.txt` and `SHA256SUMS.txt` identify the kit source and executable.
 
 Verify the kit ZIP against its GitHub artifact digest before extraction.
+On the preparation machine, a retained set can be checked with Python 3.11+
+from the StackCabin checkout. Place the three original artifact ZIPs together as
+`windows-installer.zip`, `windows-offline.zip` and `windows-vm-acceptance.zip`.
+Use a `SHA256SUMS.txt` in that directory with the independently recorded GitHub
+artifact SHA-256, two spaces and the corresponding local filename on each line.
+
+```powershell
+python .github/scripts/verify-windows-vm-kit.py 'D:/QA/StackCabin kit'
+```
+
+The command reads the archives in place. It checks their digests, the selected
+installer run and commit, both copies of the installer executable and the
+acceptance executable. Record the reported run and commit with the VM results.
+
 From the extracted kit directory, use PowerShell to check the normal installer
 ZIP before copying it to the VM. Adjust the path for the downloaded ZIP.
 

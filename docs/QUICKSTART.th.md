@@ -64,6 +64,16 @@ Windows อาจขอสิทธิ์ผู้ดูแลระบบสำ
 `installer-availability.json` ในชุดนั้นจับคู่กับ ZIP ตัวติดตั้งตามคู่มือ VM
 SHA-256 ของเครื่องมือรุ่นนี้คือ `b17b430f6ed69f1ae437a52bb8f438b702678e575509621761ff47e0b6427958`
 
+ถ้าเก็บ ZIP ทั้งสามไฟล์ไว้ด้วยกันแล้ว ให้รันคำสั่งนี้บนเครื่องเตรียมชุดทดสอบที่มี
+Python 3.11 ขึ้นไป ตัวอย่างนี้ใช้ชื่อโฟลเดอร์ของชุดวันที่ 4 ธันวาคม
+และใช้ไฟล์ `SHA256SUMS.txt` ที่บันทึกค่า SHA-256 ของ ZIP ทั้งสามจาก GitHub ไว้
+
+```powershell
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261204
+```
+
+เมื่อผ่าน คำสั่งจะแสดง run ID และ commit ของตัวติดตั้งที่จับคู่ได้ ให้บันทึกสองค่านี้ไว้กับผลทดสอบบน VM
+
 สร้างชุดออฟไลน์ใหม่ที่ดาวน์โหลดจาก GitHub ได้ด้วย workflow
 **Build and verify the Windows offline bundle** โดยกรอก run ID ของ
 **Build and verify development installers** ที่สำเร็จแล้วและโค้ดแอปยังตรงกัน
