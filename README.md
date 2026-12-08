@@ -243,6 +243,8 @@ Runtime setup checks the complete package list before downloading anything.
 Unavailable platform packages are shown explicitly. Laravel's review explains
 its temporary generation folder and the conditional npm command chosen from the
 generated lockfile. Dependency preparation waits for explicit trust to be saved.
+For npm projects, StackCabin selects `npm ci` when the project folder contains
+`package-lock.json` or `npm-shrinkwrap.json`. With neither file it selects `npm install`.
 
 ## Tests
 

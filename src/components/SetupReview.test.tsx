@@ -66,7 +66,7 @@ describe("setup review presentation", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "เมื่อโปรเจกต์ที่สร้างมี package.json และ package-lock.json",
+        "เมื่อโปรเจกต์ที่สร้างมี package.json และมี package-lock.json หรือ npm-shrinkwrap.json",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("npm ci")).toBeInTheDocument();

@@ -144,6 +144,34 @@ fn import_preview_reads_lockfiles_without_executing_package_scripts_or_changing_
 }
 
 #[test]
+fn imported_shrinkwrap_selects_ci_only_for_npm() {
+    let temp = TempDir::new().unwrap();
+    let core = core(&temp);
+    let root = temp.path().join("import shrinkwrap");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::write(root.join("package.json"), r#"{"main":"index.js"}"#).unwrap();
+    let command = || {
+        let spec = project::detect(&root).unwrap();
+        core.project_plan(Some(&root), spec.preset.clone(), Some(spec))
+            .unwrap()
+            .commands
+            .remove(0)
+    };
+    assert_eq!(command().args, ["install"]);
+    std::fs::write(root.join("npm-shrinkwrap.json"), "{}").unwrap();
+    let npm = command();
+    assert_eq!(npm.tool, "npm");
+    assert_eq!(npm.args, ["ci"]);
+    for (manager, lock) in [("pnpm", "pnpm-lock.yaml"), ("yarn", "yarn.lock")] {
+        std::fs::write(root.join(lock), "").unwrap();
+        let selected = command();
+        assert_eq!(selected.tool, manager);
+        assert_eq!(selected.args, ["install"]);
+        std::fs::remove_file(root.join(lock)).unwrap();
+    }
+}
+
+#[test]
 fn preview_retains_detected_pnpm_and_yarn_without_duplicate_tools() {
     let temp = TempDir::new().unwrap();
     let core = core(&temp);

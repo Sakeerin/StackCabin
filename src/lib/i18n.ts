@@ -127,9 +127,9 @@ const en = {
   reviewProcesses: "Project processes",
   reviewDirectory: "Working directory",
   reviewGeneratedLock:
-    "If the generated project has package.json and package-lock.json.",
+    "If the generated project has package.json and an npm lockfile (package-lock.json or npm-shrinkwrap.json).",
   reviewGeneratedNoLock:
-    "If the generated project has package.json without package-lock.json.",
+    "If the generated project has package.json without an npm lockfile.",
   reviewLaravel:
     "${LARAVEL_DESTINATION} is a temporary folder. Generated files are then moved into your project.",
   reviewStatic: "Serve static files with Caddy",
@@ -294,9 +294,9 @@ const th: Record<Key, string> = {
   reviewProcesses: "โปรเซสของโปรเจกต์",
   reviewDirectory: "โฟลเดอร์ที่รันคำสั่ง",
   reviewGeneratedLock:
-    "เมื่อโปรเจกต์ที่สร้างมี package.json และ package-lock.json",
+    "เมื่อโปรเจกต์ที่สร้างมี package.json และมี package-lock.json หรือ npm-shrinkwrap.json",
   reviewGeneratedNoLock:
-    "เมื่อโปรเจกต์ที่สร้างมี package.json โดยไม่มี package-lock.json",
+    "เมื่อโปรเจกต์ที่สร้างมี package.json แต่ไม่มี lockfile ของ npm",
   reviewLaravel:
     "${LARAVEL_DESTINATION} คือโฟลเดอร์ชั่วคราว ไฟล์ที่สร้างเสร็จจะถูกย้ายเข้าโปรเจกต์",
   reviewStatic: "เปิดเว็บ Static ด้วย Caddy",

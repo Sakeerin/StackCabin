@@ -26,7 +26,7 @@ pub fn node_command(spec: &ProjectSpec, locked: bool) -> PreparationCommand {
 pub(crate) fn folder_node_command(spec: &ProjectSpec, root: &Path) -> PreparationCommand {
     node_install(
         spec,
-        root.join("package-lock.json").is_file(),
+        root.join("package-lock.json").is_file() || root.join("npm-shrinkwrap.json").is_file(),
         crate::project::locked_node_manager(root),
     )
 }
