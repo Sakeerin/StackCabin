@@ -56,20 +56,25 @@ Windows อาจขอสิทธิ์ผู้ดูแลระบบสำ
 ส่วนการรับรองเครื่องสะอาดยังต้องทดสอบตาม [คู่มือ VM](VM_ACCEPTANCE.md)
 
 สำหรับทดสอบ Windows 10/11 บน VM ให้ใช้
-[เครื่องมือทดสอบวันที่ 4 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/47350239940/artifacts/15850745033)
-คู่กับ [ตัวติดตั้งวันที่ 4 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/47301937841/artifacts/15824313873)
-และ [ชุดออฟไลน์รุ่นเดียวกัน](https://github.com/Sakeerin/StackCabin/actions/runs/47309524781/artifacts/15827998289)
-ทั้งสามไฟล์ดาวน์โหลดได้ถึงวันที่ 11 ธันวาคม 2026
-ตรวจ SHA-256 ของ ZIP เครื่องมือทดสอบก่อนแตกไฟล์ แล้วใช้
-`installer-availability.json` ในชุดนั้นจับคู่กับ ZIP ตัวติดตั้งตามคู่มือ VM
-SHA-256 ของเครื่องมือรุ่นนี้คือ `b17b430f6ed69f1ae437a52bb8f438b702678e575509621761ff47e0b6427958`
+[เครื่องมือทดสอบวันที่ 9 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/48328741752/artifacts/16297892526)
+คู่กับ [ตัวติดตั้งวันที่ 8 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/48011281631/artifacts/16146175985)
+และ [ชุดออฟไลน์วันที่ 9 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654/artifacts/16252566708)
+ทั้งสามไฟล์ใช้โค้ดแอปจาก commit `a47e979` ตัวติดตั้งดาวน์โหลดได้ถึงวันที่ 15 ธันวาคม 2026
+ส่วนเครื่องมือทดสอบกับชุดออฟไลน์ดาวน์โหลดได้ถึงวันที่ 16 ธันวาคม
+เก็บ ZIP ต้นฉบับทั้งสามไว้ในโฟลเดอร์เดียวกัน ตั้งชื่อไฟล์ตามรายการด้านล่าง
+และบันทึกรายการนี้เป็น `SHA256SUMS.txt` ในโฟลเดอร์นั้น
 
-ถ้าเก็บ ZIP ทั้งสามไฟล์ไว้ด้วยกันแล้ว ให้รันคำสั่งนี้บนเครื่องเตรียมชุดทดสอบที่มี
-Python 3.11 ขึ้นไป ตัวอย่างนี้ใช้ชื่อโฟลเดอร์ของชุดวันที่ 4 ธันวาคม
-และใช้ไฟล์ `SHA256SUMS.txt` ที่บันทึกค่า SHA-256 ของ ZIP ทั้งสามจาก GitHub ไว้
+```text
+6628bfe9fe9a89177694adbb762e1076e561ba70a1c2665aa0e9ca87fabd7170  windows-installer.zip
+8362fadfbb922a4d6e39d1f7191f57df4392ac7e88a43fb2c7bb7ca865f3bcac  windows-offline.zip
+088e266808cde5ee832001773f05fe349b0fcab1aa3066e9d0d98dcaccb68c51  windows-vm-acceptance.zip
+```
+
+จากโฟลเดอร์ซอร์สของ StackCabin บนเครื่องเตรียมชุดทดสอบที่มี Python 3.11 ขึ้นไป
+ให้รันคำสั่งนี้ก่อนแตก ZIP ตัวอย่างใช้โฟลเดอร์ของชุดวันที่ 9 ธันวาคม
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261204
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261209
 ```
 
 เมื่อผ่าน คำสั่งจะแสดง run ID และ commit ของตัวติดตั้งที่จับคู่ได้ ให้บันทึกสองค่านี้ไว้กับผลทดสอบบน VM

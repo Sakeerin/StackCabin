@@ -459,6 +459,19 @@ producer receipt record SHA-256 `8362fadfbb922a4d6e39d1f7191f57df4392ac7e88a43fb
 The preflight installer hash matched the retained 8 December Windows EXE. The
 installation report identifies the same installer source and bundle manifest as
 the packaging report. Both reports are retained in `artifacts/offline-windows-48237721654/`.
+The [matching Windows VM acceptance tool](https://github.com/Sakeerin/StackCabin/actions/runs/48328741752/artifacts/16297892526)
+was built from the installer's source, `a47e979`. Its wrapper passed on a hosted
+Windows runner under a standard-user token with offline runtimes. It served five
+projects concurrently and tested SQL reads, writes, dumps and restores for
+MariaDB and PostgreSQL. [Test run](https://github.com/Sakeerin/StackCabin/actions/runs/48328741752)
+
+The three ZIPs retained in `artifacts/windows-vm-kit-20261209/` match their
+GitHub artifact digests. The preparation machine reused matching local payload
+bytes for the offline ZIP and verified the entire archive against GitHub's
+SHA-256. All 25 offline manifest entries passed size and checksum verification.
+The kit verifier matched the acceptance executable and both installer copies
+to installer run `48011281631`.
+
 The installed catalog, signature and trust root matched the bundle. Eleven tools
 came from its archives with system-only PATH and unreachable online proxies.
 Static, Node 22/24 and PHP 8.4/8.5 stayed reachable concurrently; npm/pnpm/Yarn
