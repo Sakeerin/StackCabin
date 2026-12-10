@@ -3,7 +3,12 @@ use crate::{
     store::{atomic_write, safe_relative, Store},
 };
 use anyhow::{Context, Result};
-use std::{collections::BTreeMap, io::Read, path::Path};
+use std::{
+    collections::BTreeMap,
+    fs::{File, OpenOptions},
+    io::{BufReader, ErrorKind, Read},
+    path::Path,
+};
 
 pub fn detect(path: &Path) -> Result<ProjectSpec> {
     let root = dunce::canonicalize(path).context("Project folder does not exist")?;
@@ -13,9 +18,10 @@ pub fn detect(path: &Path) -> Result<ProjectSpec> {
         .context("Choose a named project directory")?
         .to_string_lossy()
         .to_string();
-    if root.join("stackcabin.json").exists() {
-        let spec: ProjectSpec =
-            serde_json::from_slice(&std::fs::read(root.join("stackcabin.json"))?)?;
+    let manifest = root.join("stackcabin.json");
+    if let Some(file) = open_manifest(&manifest)? {
+        let spec: ProjectSpec = serde_json::from_reader(BufReader::new(file))
+            .with_context(|| format!("Cannot parse {}", manifest.display()))?;
         validate_spec(&spec)?;
         return Ok(spec);
     }
@@ -137,14 +143,40 @@ pub(crate) fn locked_node_manager(root: &Path) -> &'static str {
     }
 }
 
-fn read_json(path: &Path) -> Result<Option<serde_json::Value>> {
-    if !path.exists() {
-        return Ok(None);
+fn open_manifest(path: &Path) -> Result<Option<File>> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    // Opening a FIFO must not wait for a writer during project detection.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NONBLOCK);
     }
-    let bytes = std::fs::read(path)?;
+    let file = match options.open(path) {
+        Ok(file) => file,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error).with_context(|| format!("Cannot open {}", path.display())),
+    };
+    let metadata = file
+        .metadata()
+        .with_context(|| format!("Cannot inspect {}", path.display()))?;
+    anyhow::ensure!(metadata.is_file(), "Expected a file at {}", path.display());
+    Ok(Some(file))
+}
+
+fn read_json(path: &Path) -> Result<Option<serde_json::Value>> {
+    const LIMIT: u64 = 4 * 1024 * 1024;
+    let Some(file) = open_manifest(path)? else {
+        return Ok(None);
+    };
+    let mut bytes = Vec::new();
+    file.take(LIMIT)
+        .read_to_end(&mut bytes)
+        .with_context(|| format!("Cannot read {}", path.display()))?;
     anyhow::ensure!(
-        bytes.len() < 4 * 1024 * 1024,
-        "Project manifest is too large"
+        (bytes.len() as u64) < LIMIT,
+        "Project manifest is too large (must be smaller than 4 MiB): {}",
+        path.display()
     );
     Ok(Some(serde_json::from_slice(&bytes).with_context(|| {
         format!("Invalid JSON in {}", path.display())

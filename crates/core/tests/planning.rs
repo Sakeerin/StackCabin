@@ -122,6 +122,68 @@ fn every_starter_can_be_previewed_without_creating_or_trusting_a_project() {
 }
 
 #[test]
+fn dependency_manifests_enforce_the_existing_size_limit_at_import() {
+    const LIMIT: usize = 4 * 1024 * 1024;
+    let temp = TempDir::new().unwrap();
+    for (name, preset) in [
+        ("package.json", Preset::Node),
+        ("composer.json", Preset::Php),
+    ] {
+        let path = temp.path().join(name);
+        let mut contents = b"{}".to_vec();
+        contents.resize(LIMIT - 1, b' ');
+        std::fs::write(&path, &contents).unwrap();
+        assert_eq!(project::detect(temp.path()).unwrap().preset, preset);
+        contents.push(b' ');
+        std::fs::write(&path, &contents).unwrap();
+        let error = project::detect(temp.path()).unwrap_err().to_string();
+        assert!(
+            error.contains("smaller than 4 MiB") && error.contains(name),
+            "{error}"
+        );
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[test]
+fn portable_manifest_keeps_precedence_and_read_errors_name_the_file() {
+    let temp = TempDir::new().unwrap();
+    let manifest = temp.path().join("stackcabin.json");
+    std::fs::create_dir(&manifest).unwrap();
+    let error = project::detect(temp.path()).unwrap_err().to_string();
+    assert!(error.contains("stackcabin.json"), "{error}");
+    std::fs::remove_dir(&manifest).unwrap();
+    std::fs::write(temp.path().join("package.json"), "{").unwrap();
+    let mut contents = serde_json::to_vec(&project::default_spec("portable", Preset::Php)).unwrap();
+    contents.resize(4 * 1024 * 1024, b' ');
+    std::fs::write(&manifest, contents).unwrap();
+    assert_eq!(project::detect(temp.path()).unwrap().name, "portable");
+}
+
+#[cfg(unix)]
+#[test]
+fn detection_rejects_a_manifest_pipe_without_waiting_for_a_writer() {
+    let temp = TempDir::new().unwrap();
+    let pipe = temp.path().join("package.json");
+    assert!(std::process::Command::new("mkfifo")
+        .arg(&pipe)
+        .status()
+        .unwrap()
+        .success());
+    let (send, receive) = std::sync::mpsc::channel();
+    let folder = temp.path().to_path_buf();
+    std::thread::spawn(move || {
+        let result = project::detect(&folder);
+        let _ = send.send(result);
+    });
+    let error = receive
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("import waited on a named pipe")
+        .unwrap_err();
+    assert!(error.to_string().contains("package.json"));
+}
+
+#[test]
 fn import_preview_reads_lockfiles_without_executing_package_scripts_or_changing_source() {
     let temp = TempDir::new().unwrap();
     let core = core(&temp);
