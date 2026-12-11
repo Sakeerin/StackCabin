@@ -16,19 +16,21 @@ for current-artifact discovery and checksum verification. Contributors can run
 `node .github/scripts/preview-installers.mjs` to locate the latest successful
 main-branch build with all four platform artifacts still available.
 
-The [8 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/48011281631)
-use `a47e979`. Imports read PHP and Node.js versions from project files. For
+The [11 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/48732035071)
+use `62e94ec`. Restore checks that the project's database settings, snapshot
+and checksum record agree before creating the destination. Imports read PHP
+and Node.js versions from project files. For
 npm projects the setup review and dependency installation both use `npm ci`
 when the project has `package-lock.json` or `npm-shrinkwrap.json`.
 Each installer includes the 943 license and attribution files verified against
 the locked Rust archives, plus upstream notices for 40 additional crate versions.
 Choose the matching `development-installers-*` artifact for Windows x64 (NSIS),
 Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
-download with its `SHA256SUMS.txt`. GitHub retains these downloads until 15 December 2026.
+download with its `SHA256SUMS.txt`. GitHub retains these downloads until 18 December 2026.
 Signing and clean-machine certification remain release gates.
 
 The [9 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654/artifacts/16252566708)
-contains the same Windows installer. A hosted runner installed it and verified
+contains the 8 December Windows installer from `a47e979`. A hosted runner installed it and verified
 all ten existing projects and five databases after startup. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654)
 Download `development-offline-windows-x64` and use its `offline-windows-x64/`
 folder after extraction. `windows-offline-verification` contains the ZIP checksum,

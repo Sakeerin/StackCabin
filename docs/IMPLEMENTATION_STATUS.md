@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **9 December 2026**.
+Development version: **0.1.0**, checked on **11 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -94,6 +94,15 @@ production acceptance gate remains open.
   runtime packs; distributed QA apps exclude E2E plugins. See [QA usage](QA_DESKTOP.md).
 
 ## Current verification
+
+The 11 December restore tests rejected six inconsistent combinations of database
+settings, snapshot metadata and ZIP contents. Each rejection left the destination
+available for a subsequent valid restore. On a Windows runner, the same core
+restored MariaDB and PostgreSQL dumps and verified the stored rows. An upgrade
+from the 10 December preview to an unpublished candidate at `62e94ec` preserved
+ten projects, five databases, eleven tools and 79 file hashes in the custom data
+folder. The candidate opened the populated database on ten consecutive starts.
+[Windows upgrade results](https://github.com/Sakeerin/StackCabin/actions/runs/48732011149)
 
 The 5 December import flow reads numeric Node.js and PHP version hints before
 setup review. Windows integration tests exercised both languages in one Laravel
@@ -368,14 +377,14 @@ retains its earlier run-specific verification counts and download history.
 
 | Check                        | Latest evidence and scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cross-platform CI | All eleven jobs passed for `a47e979` across Windows x64, both Ubuntu targets, macOS Intel and Apple Silicon. [CI run](https://github.com/Sakeerin/StackCabin/actions/runs/48011258559) |
+| Cross-platform CI | All eleven jobs passed for `62e94ec` across Windows x64, both Ubuntu targets, macOS Intel and Apple Silicon. [CI run](https://github.com/Sakeerin/StackCabin/actions/runs/48731934717) |
 | Core/frontend | On the Windows development host, 72 Rust tests and 29 frontend tests passed. The cross-platform run also passed Clippy, formatting, generated IPC, desktop E2E and lifecycle checks. |
 | Desktop                      | Four real IPC/SQLite E2E cases and four lifecycle sessions on each CI target, plus two desktop exit-coordination tests. Actual tray pointer interaction remains a clean-VM check.                                                                                                                                                                                                                                                                                                                                  |
 | Native tools                 | Managed Node 22/24, npm/pnpm/Yarn, Caddy and concurrent HTTP passed on all five targets; Windows also exercises PHP 8.4/8.5. Unreachable machine proxies do not redirect loopback health checks.                                                                                                                                                                                                                                                                                                                   |
 | Native transfer checks       | [41803437796](https://github.com/Sakeerin/StackCabin/actions/runs/41803437796): all 109 candidate files passed the retained manifest pin; 40 small evidence files passed 39 checksum records and match independent local assembly. Thirteen corruption/redirect/timeout/cancellation regressions passed on each code-CI target. Full public StackCabin URL verification remains pending publication.                                                                                                               |
 | Unsigned catalog handoff     | [41810673728](https://github.com/Sakeerin/StackCabin/actions/runs/41810673728): the nine-file proposal preserves all 32 signed base entries and adds twelve native records. Both small ZIP digests, eight handoff file hashes, 39 evidence checksums and the 109-file candidate inventory passed independent comparison. The proposal remains review-only; an actual unpublished URL returned HTTP 404 without creating a hosted handoff.                                                                          |
 | Catalog signature checks     | [41958236096](https://github.com/Sakeerin/StackCabin/actions/runs/41958236096): fifteen signing regressions passed on all five code targets using ephemeral keys and synthetic transfer fixtures. They cover exact-byte preservation, separate trust pins, corrupted/incomplete handoffs, wrong keys, CLI secret handling, read-only preflight and destination races. The real retained review-only handoff was rejected before any key access or output creation. No production catalog was signed.               |
-| Normal installers | All four packaging and startup jobs passed on `a47e979`. All five downloaded installers passed local SHA-256 verification. The artifacts expire on 15 December 2026. [Installer build](https://github.com/Sakeerin/StackCabin/actions/runs/48011281631) |
+| Normal installers | All four packaging and startup jobs passed on `62e94ec`. All five downloaded installers passed local SHA-256 verification. The artifacts expire on 18 December 2026. [Installer build](https://github.com/Sakeerin/StackCabin/actions/runs/48732035071) |
 | Ubuntu 24.04 | The hosted runner installed and launched the 8 December Ubuntu 22.04 deb and launched its AppImage using extract-and-run. [Package verification](https://github.com/Sakeerin/StackCabin/actions/runs/48237758492) |
 | Reviewed Linux packages      | PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41796142648)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41796146248), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41765946994) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41765727571): all eight jobs passed on Ubuntu 22.04/24.04. The four archives retain 139 library records with exact source/license evidence; 42 source bundles cover 41 distinct Ubuntu source-package versions. |
 | Reviewed macOS packages      | The 2 November PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41382380346)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41382383140), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41382386213) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41382389092) ARM/Intel packages remain selected. Their source-built runtimes and bundled libraries measured at most 14.0.                                                                        |
