@@ -306,7 +306,26 @@ impl BackupManager {
             let manifest = read_manifest(archive)?;
             anyhow::ensure!(manifest.schema_version == 1, "Unsupported backup schema");
             crate::project::validate_spec(&manifest.project)?;
+            anyhow::ensure!(
+                manifest.has_database == manifest.project.database.is_some(),
+                "Backup database flag does not match the project database settings"
+            );
+            anyhow::ensure!(
+                manifest.has_database == manifest.files.contains_key("database.dump"),
+                "Backup database flag does not match the database.dump checksum record"
+            );
+            if manifest.has_database {
+                anyhow::ensure!(
+                    trusted,
+                    "Trust the backup to execute its database restore commands"
+                );
+            }
             extract_archive(archive, &staging, "zip", 0)?;
+            let snapshot = staging.join("database.dump");
+            anyhow::ensure!(
+                snapshot.try_exists()? == manifest.has_database,
+                "Backup contents do not match the database.dump checksum record"
+            );
             // A foreign archive may record a mode readable only by its former
             // group/owner. Verify and copy in this private workspace first;
             // restore exact source rwx bits only after destination writes finish.
@@ -339,16 +358,6 @@ impl BackupManager {
                     );
                 }
             }
-            if manifest.has_database {
-                anyhow::ensure!(
-                    trusted,
-                    "Trust the backup to execute its database restore commands"
-                );
-                anyhow::ensure!(
-                    manifest.files.contains_key("database.dump"),
-                    "Database snapshot missing from manifest"
-                );
-            }
             std::fs::create_dir_all(
                 destination
                     .parent()
@@ -377,11 +386,7 @@ impl BackupManager {
                     trusted,
                     created_at: chrono::Utc::now().to_rfc3339(),
                 };
-                spec.database = Some(
-                    self.database
-                        .restore(&project, &staging.join("database.dump"))
-                        .await?,
-                );
+                spec.database = Some(self.database.restore(&project, &snapshot).await?);
                 // Carry credential identity in memory, never through project files.
                 project_id = Some(id);
             }
@@ -731,6 +736,68 @@ mod tests {
                 bytes
             );
         }
+    }
+
+    #[tokio::test]
+    async fn inconsistent_database_backups_leave_the_destination_available_for_retry() {
+        let (temp, core, project) = backup_fixture();
+        let archive = temp.path().join("incomplete.zip");
+        let destination = temp.path().join("กู้คืน project");
+        let snapshot = b"snapshot";
+        for (flag, binding, listed, included, message) in [
+            (false, true, false, false, "project database settings"),
+            (true, false, true, true, "project database settings"),
+            (true, true, false, true, "checksum record"),
+            (false, false, true, true, "checksum record"),
+            (false, false, false, true, "Backup contents"),
+            (true, true, true, false, "Backup contents"),
+        ] {
+            let mut spec = project.spec.clone();
+            spec.database = binding.then(|| DatabaseBinding {
+                engine: DatabaseEngine::Sqlite,
+                name: "storage/stackcabin.sqlite".into(),
+                username: String::new(),
+                port: 0,
+            });
+            let manifest = BackupManifest {
+                schema_version: 1,
+                id: uuid::Uuid::new_v4().to_string(),
+                created_at: chrono::Utc::now().to_rfc3339(),
+                project: spec,
+                files: if listed {
+                    BTreeMap::from([(
+                        "database.dump".into(),
+                        hex::encode(Sha256::digest(snapshot)),
+                    )])
+                } else {
+                    BTreeMap::new()
+                },
+                has_database: flag,
+            };
+            let options = zip::write::SimpleFileOptions::default();
+            let mut writer = zip::ZipWriter::new(std::fs::File::create(&archive).unwrap());
+            writer.add_directory("project/", options).unwrap();
+            if included {
+                writer.start_file("database.dump", options).unwrap();
+                writer.write_all(snapshot).unwrap();
+            }
+            writer.start_file("backup.json", options).unwrap();
+            serde_json::to_writer(&mut writer, &manifest).unwrap();
+            writer.finish().unwrap();
+            let error = core
+                .restore(&archive, &destination, true)
+                .await
+                .unwrap_err();
+            assert!(error.to_string().contains(message), "{error:#}");
+            assert!(!destination.exists());
+            assert!(core.store.projects().unwrap().is_empty());
+            assert_no_backup(&core);
+        }
+        let valid = core.backups.create(&project, "retry").await.unwrap();
+        core.restore(Path::new(&valid.path), &destination, false)
+            .await
+            .unwrap();
+        assert!(destination.join("stackcabin.json").is_file());
     }
 
     #[tokio::test]
