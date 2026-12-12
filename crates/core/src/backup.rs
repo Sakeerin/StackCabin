@@ -186,27 +186,21 @@ impl BackupManager {
                 });
             for entry in entries {
                 let entry = entry?;
-                if entry.path() == root {
+                if entry.path() == root
+                    || !(entry.file_type().is_dir() || entry.file_type().is_file())
+                {
                     continue;
                 }
-                let relative = entry
-                    .path()
-                    .strip_prefix(&root)?
-                    .to_string_lossy()
-                    .replace('\\', "/");
+                let relative = archive_name(entry.path().strip_prefix(&root)?)?;
                 if project.spec.database.as_ref().is_some_and(|b| {
                     matches!(b.engine, DatabaseEngine::Sqlite) && relative == b.name
                 }) {
                     continue;
                 }
                 let name = format!("project/{relative}");
-                safe_relative(&name)?;
                 if entry.file_type().is_dir() {
                     budget.entry()?;
                     writer.add_directory(format!("{name}/"), options.unix_permissions(0o700))?;
-                    continue;
-                }
-                if !entry.file_type().is_file() {
                     continue;
                 }
                 budget.entry()?;
@@ -347,11 +341,7 @@ impl BackupManager {
             for entry in walkdir::WalkDir::new(&project_files) {
                 let entry = entry?;
                 if entry.file_type().is_file() {
-                    let key = entry
-                        .path()
-                        .strip_prefix(&staging)?
-                        .to_string_lossy()
-                        .replace('\\', "/");
+                    let key = archive_name(entry.path().strip_prefix(&staging)?)?;
                     anyhow::ensure!(
                         manifest.files.contains_key(&key),
                         "Unlisted file in backup: {key}"
@@ -465,6 +455,16 @@ fn read_manifest(path: &Path) -> Result<BackupManifest> {
     );
     Ok(serde_json::from_reader(file)?)
 }
+
+fn archive_name(relative: &Path) -> Result<String> {
+    let name = relative
+        .to_str()
+        .with_context(|| format!("Backup path is not valid Unicode: {relative:?}"))?
+        .replace(std::path::MAIN_SEPARATOR, "/");
+    safe_relative(&name).with_context(|| format!("Unsupported backup path: {relative:?}"))?;
+    Ok(name)
+}
+
 fn excluded(name: &str) -> bool {
     [
         "node_modules",
@@ -600,6 +600,38 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn unrepresentable_source_names_do_not_publish_a_renamed_backup() {
+        use std::ffi::OsStr;
+        use std::os::unix::ffi::OsStrExt;
+
+        let (temp, core, project) = backup_fixture();
+        let root = Path::new(&project.path);
+        for (raw, expected) in [
+            (b"report\\copy.txt".as_slice(), "Unsupported backup path"),
+            #[cfg(target_os = "linux")]
+            (b"report-\xff.txt".as_slice(), "not valid Unicode"),
+        ] {
+            let path = root.join(OsStr::from_bytes(raw));
+            std::fs::write(&path, b"original bytes").unwrap();
+            let error = core.backups.create(&project, "names").await.unwrap_err();
+            assert!(error.to_string().contains(expected), "{error:#}");
+            assert!(error.to_string().contains("report"), "{error:#}");
+            assert_no_backup(&core);
+            assert_eq!(std::fs::read(&path).unwrap(), b"original bytes");
+            std::fs::remove_file(path).unwrap();
+        }
+        let valid = "รายงาน ฉบับแก้ไข.txt";
+        std::fs::write(root.join(valid), b"ready").unwrap();
+        let backup = core.backups.create(&project, "retry").await.unwrap();
+        let destination = temp.path().join("restored");
+        core.restore(Path::new(&backup.path), &destination, false)
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(destination.join(valid)).unwrap(), b"ready");
+    }
+
     #[tokio::test]
     async fn nested_empty_directories_survive_without_restoring_excluded_trees() {
         let (temp, core, project) = backup_fixture();
@@ -613,10 +645,15 @@ mod tests {
         ] {
             std::fs::create_dir_all(source.join(directory)).unwrap();
         }
-        std::fs::write(source.join("readme.txt"), b"keep project content").unwrap();
+        let document = "uploads ว่าง/รายงาน 01.txt";
+        std::fs::write(source.join(document), b"keep project content").unwrap();
         std::fs::write(source.join(".env"), b"TOKEN=keep original").unwrap();
         let backup = core.backups.create(&project, "directories").await.unwrap();
         let mut zip = zip::ZipArchive::new(std::fs::File::open(&backup.path).unwrap()).unwrap();
+        assert!(zip
+            .by_name(&format!("project/{document}"))
+            .unwrap()
+            .is_file());
         for directory in [
             "project/uploads ว่าง/",
             "project/uploads ว่าง/nested/",
@@ -632,7 +669,7 @@ mod tests {
         assert!(destination.join("uploads ว่าง/nested/deep").is_dir());
         assert!(destination.join("logs ว่าง").is_dir());
         assert_eq!(
-            std::fs::read(destination.join("readme.txt")).unwrap(),
+            std::fs::read(destination.join(document)).unwrap(),
             b"keep project content"
         );
         for excluded in ["node_modules", ".git", ".ssh", ".env"] {
