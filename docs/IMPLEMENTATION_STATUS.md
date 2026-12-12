@@ -401,7 +401,7 @@ retains its earlier run-specific verification counts and download history.
 | Earlier macOS 14 ARM         | [41270976722](https://github.com/Sakeerin/StackCabin/actions/runs/41270976722): the `2b3836e` ARM DMG passed checksums, mount/copy, dependency/minimum-OS checks and startup on macOS 14.8.9.                                                                                                                                                                                                                                                                                                                      |
 | Earlier macOS 14 x64         | [41270979416](https://github.com/Sakeerin/StackCabin/actions/runs/41270979416): the `2b3836e` Intel DMG passed those checks through Rosetta on the ARM runner. Current installers and native Intel macOS 14 still need maintained-machine acceptance.                                                                                                                                                                                                                                                              |
 | Actual disk exhaustion       | [41209951170](https://github.com/Sakeerin/StackCabin/actions/runs/41209951170), Ubuntu 24.04: bounded 32 MiB tmpfs produced real ENOSPC for settings writes and runtime extraction; old data survived, staging was cleaned, and retries succeeded after freeing owned space.                                                                                                                                                                                                                                       |
-| Windows offline installation | A hosted Windows runner installed the `a47e979` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654) |
+| Windows offline installation | A hosted Windows runner installed the `12cb876` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/48960155962) |
 
 Six atomic-write regressions exercise released/persistent Windows sharing locks,
 read-only files, failed publication cleanup, Thai/space paths and complete reads
@@ -468,6 +468,22 @@ for this rebuild. All five current downloaded installer files matched their
 published checksums.
 
 ## Windows installation and upgrade
+
+The 12 December offline bundle and VM test kit use installer run `48927688108`
+from `12cb876`. The hosted build and installation reports agree on bundle manifest
+SHA-256 `4eb0871267d4b86fb1831111ce0edf83cb36dacb8456628427b74eb276879111`.
+The standard-user kit check served five projects concurrently and completed
+MariaDB and PostgreSQL dump and restore. The installation job verified all
+eleven tools and reopened the existing ten-project workspace. The runner already
+had WebView2 and Visual C++ installed. Clean-machine acceptance is pending.
+[Offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/48960155962) and
+[VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/48960199006)
+
+The preparation machine retained all three ZIPs in `artifacts/windows-vm-kit-20261212/`.
+It reused matching local payloads while transferring the offline archive and
+checked each complete ZIP against GitHub's SHA-256. The kit verifier matched
+both installer copies and the acceptance executable. All 25 files listed in
+the offline manifest also passed size and SHA-256 checks.
 
 The [9 December offline ZIP](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654/artifacts/16252566708)
 installed through its own wrapper at a Thai/spaced path. Its GitHub artifact and

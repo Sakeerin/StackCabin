@@ -47,34 +47,33 @@ Windows อาจขอสิทธิ์ผู้ดูแลระบบสำ
 เป็นไฟล์สุดท้ายเมื่อสำเร็จเท่านั้น บันทึกความครบถ้วนนี้ครอบคลุม catalog และ runtime
 ส่วนการตรวจตัวติดตั้ง Windows กับ prerequisites ใช้ manifest ของชุดเต็มอีกชั้นหนึ่ง
 
-ชุดออฟไลน์วันที่ 9 ธันวาคม 2026 ดาวน์โหลดได้จาก
-[run 48237721654](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654)
+ชุดออฟไลน์วันที่ 12 ธันวาคม 2026 ดาวน์โหลดได้จาก
+[run 48960155962](https://github.com/Sakeerin/StackCabin/actions/runs/48960155962)
 เลือก `development-offline-windows-x64` แล้วใช้โฟลเดอร์ `offline-windows-x64/`
-หลังแตก ZIP ชุดนี้ใช้ตัวติดตั้งวันที่ 8 ธันวาคมจาก commit `a47e979` และเก็บถึงวันที่ 16 ธันวาคม
+หลังแตก ZIP ชุดนี้ใช้ตัวติดตั้งจาก commit `12cb876` และเก็บถึงวันที่ 19 ธันวาคม
 ผ่านการติดตั้งจริง ตรวจ runtime 11 รายการ สำรอง/กู้คืนฐานข้อมูล และเปิดข้อมูลเดิม
 บน GitHub runner แล้ว ผลทดสอบอยู่ใน `windows-offline-installation-evidence`
 ส่วนการรับรองเครื่องสะอาดยังต้องทดสอบตาม [คู่มือ VM](VM_ACCEPTANCE.md)
 
 สำหรับทดสอบ Windows 10/11 บน VM ให้ใช้
-[เครื่องมือทดสอบวันที่ 9 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/48328741752/artifacts/16297892526)
-คู่กับ [ตัวติดตั้งวันที่ 8 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/48011281631/artifacts/16146175985)
-และ [ชุดออฟไลน์วันที่ 9 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654/artifacts/16252566708)
-ทั้งสามไฟล์ใช้โค้ดแอปจาก commit `a47e979` ตัวติดตั้งดาวน์โหลดได้ถึงวันที่ 15 ธันวาคม 2026
-ส่วนเครื่องมือทดสอบกับชุดออฟไลน์ดาวน์โหลดได้ถึงวันที่ 16 ธันวาคม
+[เครื่องมือทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/48960199006/artifacts/16610698274)
+คู่กับ [ตัวติดตั้ง Windows](https://github.com/Sakeerin/StackCabin/actions/runs/48927688108/artifacts/16597260137)
+และ [ชุดออฟไลน์](https://github.com/Sakeerin/StackCabin/actions/runs/48960155962/artifacts/16611205255)
+ทั้งสามไฟล์ใช้โค้ดแอปจาก commit `12cb876` และดาวน์โหลดได้ถึงวันที่ 19 ธันวาคม 2026
 เก็บ ZIP ต้นฉบับทั้งสามไว้ในโฟลเดอร์เดียวกัน ตั้งชื่อไฟล์ตามรายการด้านล่าง
 และบันทึกรายการนี้เป็น `SHA256SUMS.txt` ในโฟลเดอร์นั้น
 
 ```text
-6628bfe9fe9a89177694adbb762e1076e561ba70a1c2665aa0e9ca87fabd7170  windows-installer.zip
-8362fadfbb922a4d6e39d1f7191f57df4392ac7e88a43fb2c7bb7ca865f3bcac  windows-offline.zip
-088e266808cde5ee832001773f05fe349b0fcab1aa3066e9d0d98dcaccb68c51  windows-vm-acceptance.zip
+66b92e4022e745ec47ab9868195deb68141e2be138191e317d2133f32c53e442  windows-installer.zip
+aff12ba2a21ca1ef2f925af541217e963ab1d0366a05916b6a2d0a38800ace62  windows-offline.zip
+8cc8fee945aa021a049ea61ce49bad746bc3547ba5070015e52eeb272dd6bd3a  windows-vm-acceptance.zip
 ```
 
 จากโฟลเดอร์ซอร์สของ StackCabin บนเครื่องเตรียมชุดทดสอบที่มี Python 3.11 ขึ้นไป
-ให้รันคำสั่งนี้ก่อนแตก ZIP ตัวอย่างใช้โฟลเดอร์ของชุดวันที่ 9 ธันวาคม
+ให้รันคำสั่งนี้ก่อนแตก ZIP ตัวอย่างใช้โฟลเดอร์ของชุดวันที่ 12 ธันวาคม
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261209
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261212
 ```
 
 เมื่อผ่าน คำสั่งจะแสดง run ID และ commit ของตัวติดตั้งที่จับคู่ได้ ให้บันทึกสองค่านี้ไว้กับผลทดสอบบน VM

@@ -30,14 +30,15 @@ Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
 download with its `SHA256SUMS.txt`. GitHub retains these downloads until 19 December 2026.
 Signing and clean-machine certification remain release gates.
 
-The [9 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654/artifacts/16252566708)
-contains the 8 December Windows installer from `a47e979`. A hosted runner installed it and verified
-all ten existing projects and five databases after startup. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654)
+The [12 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/48960155962/artifacts/16611205255)
+contains the Windows installer from `12cb876`. A hosted runner installed it and verified
+all ten existing projects and five databases after startup. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/48960155962)
 Download `development-offline-windows-x64` and use its `offline-windows-x64/`
 folder after extraction. `windows-offline-verification` contains the ZIP checksum,
-source, availability and preflight reports; `windows-offline-installation-evidence`
+source, availability and preflight reports. The `windows-offline-installation-evidence` artifact
 records eleven tools, database backup/restore and preserved app data on a hosted
-Windows runner. These offline artifacts expire on 16 December 2026.
+Windows runner. The matching [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/48960199006/artifacts/16610698274)
+and the offline bundle are available until 19 December 2026.
 
 Historical internal [Unix QA desktop packs](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
 included matching offline PHP 8.4/8.5, Node 22/24 and database runtimes for Linux,
