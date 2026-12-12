@@ -72,8 +72,7 @@ jobs:
         run: |
           packages=(artifacts/installers/deb/*.deb)
           test "${#packages[@]}" -eq 1
-          sudo apt-get update
-          sudo apt-get install -y xvfb dbus-x11 "./${packages[0]}"
+          bash .github/scripts/install-ubuntu-deps.sh xvfb dbus-x11 "./${packages[0]}"
           xvfb-run -a dbus-run-session -- python scripts/smoke-packaged.py /usr/bin/stackcabin
       - name: Execute the same AppImage without FUSE
         if: runner.os == 'Linux'

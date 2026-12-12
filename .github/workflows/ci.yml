@@ -59,7 +59,7 @@ jobs:
         run: python -m unittest discover -s .github/tests -p test_windows_vm_kit.py -v
       - name: Linux system dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev libsecret-1-dev xvfb dbus-x11
+        run: bash .github/scripts/install-ubuntu-deps.sh libwebkit2gtk-4.1-dev build-essential libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libdbus-1-dev libsecret-1-dev xvfb dbus-x11
       - run: npm ci
       - run: node scripts/verify-catalog.mjs
       - run: node --test scripts/test-catalog.mjs
@@ -130,7 +130,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Linux core dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libsecret-1-dev
+        run: bash .github/scripts/install-ubuntu-deps.sh libdbus-1-dev libsecret-1-dev
       - name: Real runtime installation, HTTP health, and shutdown
         env:
           STACKCABIN_SMOKE_DIR: ${{ github.workspace }}/.local/native smoke ทดสอบ
