@@ -23,17 +23,38 @@ def archive(root, name, files):
 
 
 class WindowsKitTests(unittest.TestCase):
-    def prepare(self, root, *, offline_run="123", offline_exe=b"installer", smoke=b"harness"):
+    def prepare(self, root, *, offline_run="123", offline_exe=b"installer", smoke=b"harness",
+                manifest_files=None, offline_changes=None, report_changes=None):
         installer = b"installer"
         commit = "a" * 40
         checksums = f"{digest(installer)}  nsis/setup.exe\n"
         normal = archive(root, "windows-installer.zip", {
             "SHA256SUMS.txt": checksums, "nsis/setup.exe": installer,
         })
-        offline = archive(root, "windows-offline.zip", {
+        runtime = b"runtime"
+        files = {"StackCabin-setup.exe": installer, "tools/runtime": runtime}
+        manifest = json.dumps({
+            "schemaVersion": 1, "platform": "windows", "arch": "x64",
+            "files": manifest_files if manifest_files is not None else [
+                {"file": name, "bytes": len(data), "sha256": digest(data)} for name, data in files.items()
+            ],
+        }).encode()
+        report = {"manifestSha256": digest(manifest), "preflight": {"bundleVerified": True, "fileCount": 2}}
+        offline_members = {
             "offline-evidence/source.json": json.dumps({"installerSourceCommit": commit, "installerRun": offline_run}),
+            "offline-evidence/BUILD_VERIFICATION.json": json.dumps(report | (report_changes or {})),
+            "offline-windows-x64/installer-manifest.json": manifest,
+            "offline-windows-x64/RUNTIME_PACK_RECEIPT.json": b"{}",
             "offline-windows-x64/StackCabin-setup.exe": offline_exe,
-        })
+            "offline-windows-x64/tools/runtime": runtime,
+        }
+        for name, data in (offline_changes or {}).items():
+            key = "offline-windows-x64/" + name
+            if data is None:
+                del offline_members[key]
+            else:
+                offline_members[key] = data
+        offline = archive(root, "windows-offline.zip", offline_members)
         kit = archive(root, "windows-vm-acceptance.zip", {
             "SOURCE_COMMIT.txt": commit, "INSTALLER_SHA256SUMS.txt": checksums,
             "SHA256SUMS.txt": f"{digest(b'harness')}  native-smoke.exe\n",
@@ -61,11 +82,31 @@ class WindowsKitTests(unittest.TestCase):
     def test_mixed_or_inconsistent_archives_with_valid_outer_checksums(self):
         for change, expected in [
             ({"offline_run": "456"}, "Installer run or source"),
-            ({"offline_exe": b"other installer"}, "SHA-256 mismatch: offline-windows"),
+            ({"offline_exe": b"modified!"}, "SHA-256 mismatch: offline-windows"),
             ({"smoke": b"wrong harness"}, "SHA-256 mismatch: native-smoke"),
         ]:
             with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 self.prepare(root, **change)
                 with self.assertRaisesRegex(ValueError, expected):
+                    verify(root)
+
+    def test_offline_inventory_checked_after_outer_hash_verification(self):
+        installer = {"file": "StackCabin-setup.exe", "bytes": 9, "sha256": digest(b"installer")}
+        runtime = {"file": "tools/runtime", "bytes": 7, "sha256": digest(b"runtime")}
+        for changes, exception, message in [
+            ({"report_changes": {"manifestSha256": "0" * 64}}, ValueError, "differs from the packaging report"),
+            ({"manifest_files": [installer]}, ValueError, "file count"),
+            ({"manifest_files": [installer, installer]}, ValueError, "Duplicate offline file"),
+            ({"manifest_files": [installer, runtime | {"file": "../other"}]}, ValueError, "Invalid offline file"),
+            ({"offline_changes": {"tools/runtime": None}}, KeyError, "tools/runtime"),
+            ({"offline_changes": {"tools/runtime": b""}}, ValueError, "size mismatch: tools/runtime"),
+            ({"offline_changes": {"tools/runtime": b"changed"}}, ValueError, "SHA-256 mismatch: .*tools/runtime"),
+            ({"offline_changes": {"extra": b"extra"}}, ValueError, "Unlisted offline file: extra"),
+            ({"manifest_files": [installer | {"sha256": "0" * 64}, runtime]}, ValueError, "differs from the normal installer"),
+        ]:
+            with self.subTest(changes=changes), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                self.prepare(root, **changes)
+                with self.assertRaisesRegex(exception, message):
                     verify(root)

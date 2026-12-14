@@ -69,9 +69,11 @@ artifact SHA-256, two spaces and the corresponding local filename on each line.
 python .github/scripts/verify-windows-vm-kit.py 'D:/QA/StackCabin kit'
 ```
 
-The command reads the archives in place. It checks their digests, the selected
-installer run and commit, both copies of the installer executable and the
-acceptance executable. Record the reported run and commit with the VM results.
+The command reads the three archives in place. It checks their digests, the
+installer run and commit, both installer copies and the acceptance executable.
+It also matches the offline manifest to the packaging report, checks the size
+and SHA-256 of every listed file, and reports missing or unlisted payloads.
+Record the reported run and commit with the VM results.
 
 From the extracted kit directory, use PowerShell to check the normal installer
 ZIP before copying it to the VM. Adjust the path for the downloaded ZIP.
