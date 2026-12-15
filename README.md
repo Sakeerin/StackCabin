@@ -16,8 +16,10 @@ for current-artifact discovery and checksum verification. Contributors can run
 `node .github/scripts/preview-installers.mjs` to locate the latest successful
 main-branch build with all four platform artifacts still available.
 
-The [12 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/48927688108)
-use `12cb876`. Backup reports the source path if the archive cannot preserve a
+The [15 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/49467243475)
+use `c95ab6a`. On the Backups page, choose a project's dated entry to restore
+that copy into a new folder, or use **Restore from ZIP** for an external archive.
+Backup reports the source path if the archive cannot preserve a
 filename, including a literal backslash on Unix. Restore checks that the project's
 database settings, snapshot and checksum record agree before creating the
 destination. Imports read PHP and Node.js versions from project files. For npm
@@ -27,7 +29,7 @@ Each installer includes the 943 license and attribution files verified against
 the locked Rust archives, plus upstream notices for 40 additional crate versions.
 Choose the matching `development-installers-*` artifact for Windows x64 (NSIS),
 Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
-download with its `SHA256SUMS.txt`. GitHub retains these downloads until 19 December 2026.
+download with its `SHA256SUMS.txt`. GitHub retains these downloads until 22 December 2026.
 Signing and clean-machine certification remain release gates.
 
 The [12 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/48960155962/artifacts/16611205255)
