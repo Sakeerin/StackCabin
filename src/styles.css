@@ -1105,6 +1105,10 @@ main {
   margin-left: auto;
   color: #8d9d7e;
 }
+.backup-actions {
+  display: flex;
+  gap: 8px;
+}
 .table-wrap {
   background: var(--surface);
   border: 1px solid var(--line);

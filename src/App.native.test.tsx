@@ -7,7 +7,13 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { api, emptySnapshot, pickDirectory, subscribe } from "./lib/api";
+import {
+  api,
+  emptySnapshot,
+  pickArchive,
+  pickDirectory,
+  subscribe,
+} from "./lib/api";
 import type {
   AppEvent,
   ProcessState,
@@ -21,12 +27,14 @@ vi.mock("./lib/api", async (original) => ({
   ...(await original<typeof import("./lib/api")>()),
   desktop: true,
   pickDirectory: vi.fn(),
+  pickArchive: vi.fn(),
   api: {
     snapshot: vi.fn(),
     detect: vi.fn(),
     template: vi.fn(),
     create: vi.fn(),
     import: vi.fn(),
+    restore: vi.fn(),
     plan: vi.fn(),
     saveProject: vi.fn(),
     prepare: vi.fn(),
@@ -84,6 +92,72 @@ function catalogRuntime(component: string, version: string): RuntimeInfo {
     diskBytes: 0,
   };
 }
+
+it("restores the selected backup to a new folder and clears the source on a fresh restore", async () => {
+  const first = {
+    id: "old-shop",
+    projectName: "ร้านค้า",
+    createdAt: "2026-12-01T10:00:00Z",
+    bytes: 1200,
+    path: "D:/สำรอง/old-shop.zip",
+    hasDatabase: false,
+  };
+  const second = {
+    ...first,
+    id: "new-shop",
+    path: "D:/สำรอง/new-shop.zip",
+    createdAt: "2026-12-02T10:00:00Z",
+    hasDatabase: true,
+  };
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    backups: [first, second],
+  });
+  vi.mocked(api.restore).mockResolvedValue(databaseProject("copy"));
+  vi.mocked(pickDirectory).mockResolvedValueOnce("D:/งาน");
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Backups" }));
+  const row = within(await screen.findByRole("row", { name: /new-shop/ }));
+  fireEvent.click(row.getByRole("button", { name: "Restore backup" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByRole("textbox", { name: "Backup ZIP file" })).toHaveValue(
+    second.path,
+  );
+  expect(dialog.getByRole("button", { name: "Restore backup" })).toBeDisabled();
+  expect(pickArchive).not.toHaveBeenCalled();
+  fireEvent.change(dialog.getByPlaceholderText("my-next-idea"), {
+    target: { value: "กู้คืน" },
+  });
+  fireEvent.click(dialog.getByTitle("Choose folder"));
+  const submit = dialog.getByRole("button", { name: "Restore backup" });
+  await waitFor(() => expect(submit).toBeEnabled());
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(api.restore).toHaveBeenCalledExactlyOnceWith(
+      second.path,
+      "D:/งาน/กู้คืน",
+      false,
+    ),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Backups" }));
+  fireEvent.click(screen.getByRole("button", { name: "Restore from ZIP" }));
+  const external = within(screen.getByRole("dialog"));
+  expect(
+    external.getByRole("textbox", { name: "Backup ZIP file" }),
+  ).toHaveValue("");
+  vi.mocked(pickArchive).mockResolvedValueOnce("D:/export.zip");
+  fireEvent.click(
+    external.getByRole("button", { name: "Choose a backup ZIP" }),
+  );
+  await waitFor(() =>
+    expect(
+      external.getByRole("textbox", { name: "Backup ZIP file" }),
+    ).toHaveValue("D:/export.zip"),
+  );
+});
 
 it("creates a Laravel starter with the two runtime pins last reviewed", async () => {
   const path = "D:/งาน ใหม่";

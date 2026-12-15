@@ -63,6 +63,7 @@ import type {
   AppEvent,
   DatabaseEngine,
   Diagnostic,
+  BackupInfo,
   Preset,
   ProcessState,
   Project,
@@ -81,7 +82,8 @@ import type { ProjectPlan } from "./lib/types";
 
 type Page =
   "dashboard" | "projects" | "runtimes" | "services" | "backups" | "settings";
-type Wizard = "new" | "import" | "restore" | null;
+type Wizard =
+  { mode: "new" | "import" } | { mode: "restore"; backup?: BackupInfo };
 type Task = {
   id: string;
   title: string;
@@ -189,7 +191,7 @@ export default function App() {
   const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
   const [page, setPage] = useState<Page>("dashboard");
   const [selected, setSelected] = useState<string | null>(null);
-  const [wizard, setWizard] = useState<Wizard>(null);
+  const [wizard, setWizard] = useState<Wizard | null>(null);
   const [setupReview, setSetupReview] = useState<{
     project: Project;
     mode: "runtimes" | "dependencies";
@@ -206,7 +208,8 @@ export default function App() {
   // Compare completed requests so a slow pending poll cannot starve updates.
   const snapshotSettled = useRef(0);
   taskRef.current = task;
-  const t = translator(snapshot.settings.language);
+  const language = snapshot.settings.language === "th" ? "th" : "en";
+  const t = translator(language);
 
   const refresh = useCallback(async () => {
     if (!desktop) return;
@@ -517,14 +520,14 @@ export default function App() {
                   >
                     <button
                       className="button secondary"
-                      onClick={() => setWizard("import")}
+                      onClick={() => setWizard({ mode: "import" })}
                     >
                       <FolderOpen size={16} />
                       {t("importProject")}
                     </button>
                     <button
                       className="button primary"
-                      onClick={() => setWizard("new")}
+                      onClick={() => setWizard({ mode: "new" })}
                     >
                       <Plus size={17} />
                       {t("newProject")}
@@ -537,7 +540,7 @@ export default function App() {
                       <p>{t("heroDescription")}</p>
                       <button
                         className="button hero-button"
-                        onClick={() => setWizard("new")}
+                        onClick={() => setWizard({ mode: "new" })}
                       >
                         {t("newProject")}
                         <ArrowUpRight size={17} />
@@ -596,7 +599,7 @@ export default function App() {
                         statuses={snapshot.statuses}
                         t={t}
                         onSelect={setSelected}
-                        onCreate={() => setWizard("new")}
+                        onCreate={() => setWizard({ mode: "new" })}
                         run={run}
                         busy={busy}
                       />
@@ -652,8 +655,8 @@ export default function App() {
                 <ProjectsPage
                   snapshot={snapshot}
                   t={t}
-                  onCreate={() => setWizard("new")}
-                  onImport={() => setWizard("import")}
+                  onCreate={() => setWizard({ mode: "new" })}
+                  onImport={() => setWizard({ mode: "import" })}
                   onSelect={setSelected}
                   run={run}
                   busy={busy}
@@ -752,10 +755,10 @@ export default function App() {
                   >
                     <button
                       className="button primary"
-                      onClick={() => setWizard("restore")}
+                      onClick={() => setWizard({ mode: "restore" })}
                     >
                       <Upload size={16} />
-                      {t("restore")}
+                      {t("restoreFromZip")}
                     </button>
                   </PageHeading>
                   {snapshot.backups.length ? (
@@ -764,9 +767,9 @@ export default function App() {
                         <thead>
                           <tr>
                             <th>{t("projects")}</th>
-                            <th>Created</th>
-                            <th>Contents</th>
-                            <th>Size</th>
+                            <th>{t("backupCreated")}</th>
+                            <th>{t("backupContents")}</th>
+                            <th>{t("backupSize")}</th>
                             <th />
                           </tr>
                         </thead>
@@ -777,33 +780,52 @@ export default function App() {
                                 <strong>{b.projectName}</strong>
                                 <small>{b.id.slice(0, 8)}</small>
                               </td>
-                              <td>{new Date(b.createdAt).toLocaleString()}</td>
+                              <td>
+                                {new Date(b.createdAt).toLocaleString(
+                                  language,
+                                )}
+                              </td>
                               <td>
                                 <span className="tag">
-                                  Files {b.hasDatabase && "+ database"}
+                                  {t(
+                                    b.hasDatabase
+                                      ? "backupFilesAndDatabase"
+                                      : "backupFiles",
+                                  )}
                                 </span>
                               </td>
                               <td>{formatBytes(b.bytes)}</td>
                               <td>
-                                <button
-                                  className="button small secondary"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    run(async () => {
-                                      const destination = await saveArchive(
-                                        `${b.projectName}-backup.zip`,
-                                      );
-                                      if (destination)
-                                        await api.exportBackup(
-                                          b.id,
-                                          destination,
+                                <div className="backup-actions">
+                                  <button
+                                    className="button small secondary"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      setWizard({ mode: "restore", backup: b })
+                                    }
+                                  >
+                                    {t("restore")}
+                                  </button>
+                                  <button
+                                    className="button small secondary"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      run(async () => {
+                                        const destination = await saveArchive(
+                                          `${b.projectName}-backup.zip`,
                                         );
-                                    })
-                                  }
-                                >
-                                  <ArrowDownToLine size={15} />
-                                  {t("export")}
-                                </button>
+                                        if (destination)
+                                          await api.exportBackup(
+                                            b.id,
+                                            destination,
+                                          );
+                                      })
+                                    }
+                                  >
+                                    <ArrowDownToLine size={15} />
+                                    {t("export")}
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -857,8 +879,10 @@ export default function App() {
       )}
       {wizard && (
         <ProjectWizard
-          key={wizard}
-          mode={wizard}
+          key={wizard.mode}
+          mode={wizard.mode}
+          backup={wizard.mode === "restore" ? wizard.backup : undefined}
+          language={language}
           catalog={snapshot.runtimes}
           t={t}
           busy={busy}
@@ -2121,7 +2145,7 @@ function SettingsPage({
 }
 
 type WizardInput = {
-  mode: Exclude<Wizard, null>;
+  mode: Wizard["mode"];
   name: string;
   path: string;
   preset: Preset;
@@ -2217,6 +2241,8 @@ function ReviewSetupDialog({
 }
 function ProjectWizard({
   mode,
+  backup,
+  language,
   catalog,
   t,
   busy,
@@ -2224,7 +2250,9 @@ function ProjectWizard({
   onSubmit,
   onError,
 }: {
-  mode: Exclude<Wizard, null>;
+  mode: Wizard["mode"];
+  backup?: BackupInfo;
+  language: string;
   catalog: RuntimeInfo[];
   t: T;
   busy: boolean;
@@ -2248,7 +2276,7 @@ function ProjectWizard({
     ...baseSpec,
     runtimes: runtimes ?? baseSpec.runtimes,
   };
-  const [archive, setArchive] = useState("");
+  const [archive, setArchive] = useState(backup?.path ?? "");
   const [detecting, setDetecting] = useState(false);
   useEffect(() => {
     if (mode !== "new" || !desktop) return;
@@ -2366,22 +2394,34 @@ function ProjectWizard({
         </p>
         {mode === "restore" && (
           <label className="field">
-            ZIP archive
+            {t("backupArchive")}
+            {backup && archive === backup.path && (
+              <strong>
+                {backup.projectName} ·{" "}
+                {new Date(backup.createdAt).toLocaleString(language)}
+              </strong>
+            )}
             <div className="path-field">
               <input
                 readOnly
                 value={archive}
-                placeholder="Choose a StackCabin backup"
+                aria-label={t("backupArchive")}
+                placeholder={t("chooseBackup")}
               />
               <button
                 type="button"
                 className="icon-button"
+                aria-label={t("chooseBackup")}
+                disabled={busy || detecting}
                 onClick={async () => {
+                  setDetecting(true);
                   try {
                     const file = await pickArchive();
                     if (file) setArchive(file);
                   } catch (e) {
-                    onError(errorText(e));
+                    if (dialogRef.current?.open) onError(errorText(e));
+                  } finally {
+                    setDetecting(false);
                   }
                 }}
               >
