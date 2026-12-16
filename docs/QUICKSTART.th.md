@@ -20,14 +20,14 @@
 หากต้องติดตั้งหรืออัปเดตส่วนนี้ Windows อาจขอสิทธิ์ผู้ดูแลระบบ ส่วน WebView2
 จะดาวน์โหลดเมื่อเครื่องยังไม่มี
 
-แบบออฟไลน์: คัดลอกโฟลเดอร์ `artifacts/offline-windows-x64` ทั้งโฟลเดอร์ไปยัง
-เครื่องปลายทาง ตรวจสอบไฟล์ทั้งชุดโดยยังไม่ติดตั้งอะไรได้ด้วยคำสั่ง:
+สำหรับการติดตั้งออฟไลน์ ให้แตก [ZIP ชุดออฟไลน์วันที่ 16 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/49718043430/artifacts/16962488138)
+แล้วคัดลอกโฟลเดอร์ `offline-windows-x64` ทั้งโฟลเดอร์ไปยังเครื่องปลายทาง
+เปิด PowerShell ในโฟลเดอร์นั้นและตรวจไฟล์ก่อนติดตั้งด้วยคำสั่ง
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./artifacts/offline-windows-x64/Install-StackCabin.ps1 -CheckOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./Install-StackCabin.ps1 -CheckOnly
 ```
 
-หากอยู่ในโฟลเดอร์ชุดออฟไลน์แล้ว ใช้ `-File ./Install-StackCabin.ps1` ได้
 ผลลัพธ์เป็น JSON แสดงการตรวจไฟล์ จำนวน runtime และเวอร์ชัน Visual C++ / WebView2
 ที่ติดตั้งอยู่ โดยไม่เปิดตัวติดตั้งและไม่ต้องมี Node.js ในเครื่องปลายทาง
 เมื่อพร้อมติดตั้ง ให้เปิด `Install.cmd` ตัวช่วยจะตรวจ checksum ของไฟล์ทั้งหมด
@@ -36,9 +36,7 @@ Visual C++ กับ WebView2 ที่จำเป็น แล้วเปิ�
 Windows อาจขอสิทธิ์ผู้ดูแลระบบสำหรับส่วนประกอบของ Microsoft
 หลังเปิดแอป เลือก Runtimes → Install from offline pack แล้วเลือกโฟลเดอร์ชุดออฟไลน์
 
-ชุดที่เก็บอยู่ใน workspace ยังเป็นชุดวันที่ 4 พฤศจิกายน 2026 ใช้ตัวติดตั้งจาก source `7097c79`
-และตรวจครบ 11 runtime แล้ว การตรวจ checksum นี้ตรวจความครบถ้วนของไฟล์
-ส่วนการตรวจลายเซ็น catalog ของ runtime จะทำอีกครั้งโดยแอปก่อนติดตั้ง
+แอปจะตรวจลายเซ็น catalog ก่อนติดตั้ง runtime จากชุดออฟไลน์
 
 สำหรับผู้พัฒนาที่ประกอบชุด runtime ใหม่ คำสั่ง `scripts/offline-pack.mjs` จะไม่เขียนทับ
 โฟลเดอร์เดิม ให้เลือก `--output=<โฟลเดอร์ใหม่>` โดยโฟลเดอร์แม่ต้องมีอยู่แล้ว
@@ -47,33 +45,32 @@ Windows อาจขอสิทธิ์ผู้ดูแลระบบสำ
 เป็นไฟล์สุดท้ายเมื่อสำเร็จเท่านั้น บันทึกความครบถ้วนนี้ครอบคลุม catalog และ runtime
 ส่วนการตรวจตัวติดตั้ง Windows กับ prerequisites ใช้ manifest ของชุดเต็มอีกชั้นหนึ่ง
 
-ชุดออฟไลน์วันที่ 12 ธันวาคม 2026 ดาวน์โหลดได้จาก
-[run 48960155962](https://github.com/Sakeerin/StackCabin/actions/runs/48960155962)
-เลือก `development-offline-windows-x64` แล้วใช้โฟลเดอร์ `offline-windows-x64/`
-หลังแตก ZIP ชุดนี้ใช้ตัวติดตั้งจาก commit `12cb876` และเก็บถึงวันที่ 19 ธันวาคม
+ชุดออฟไลน์วันที่ 16 ธันวาคม 2026 ใช้ตัวติดตั้งจาก commit `c95ab6a`
+และเก็บถึงวันที่ 23 ธันวาคมใน [run 49718043430](https://github.com/Sakeerin/StackCabin/actions/runs/49718043430)
 ผ่านการติดตั้งจริง ตรวจ runtime 11 รายการ สำรอง/กู้คืนฐานข้อมูล และเปิดข้อมูลเดิม
 บน GitHub runner แล้ว ผลทดสอบอยู่ใน `windows-offline-installation-evidence`
 ส่วนการรับรองเครื่องสะอาดยังต้องทดสอบตาม [คู่มือ VM](VM_ACCEPTANCE.md)
 
 สำหรับทดสอบ Windows 10/11 บน VM ให้ใช้
-[เครื่องมือทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/48960199006/artifacts/16610698274)
-คู่กับ [ตัวติดตั้ง Windows](https://github.com/Sakeerin/StackCabin/actions/runs/48927688108/artifacts/16597260137)
-และ [ชุดออฟไลน์](https://github.com/Sakeerin/StackCabin/actions/runs/48960155962/artifacts/16611205255)
-ทั้งสามไฟล์ใช้โค้ดแอปจาก commit `12cb876` และดาวน์โหลดได้ถึงวันที่ 19 ธันวาคม 2026
+[เครื่องมือทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/49718058082/artifacts/16963046105)
+คู่กับ [ตัวติดตั้ง Windows](https://github.com/Sakeerin/StackCabin/actions/runs/49467243475/artifacts/16845248117)
+และ [ชุดออฟไลน์](https://github.com/Sakeerin/StackCabin/actions/runs/49718043430/artifacts/16962488138)
+ทั้งสามไฟล์ใช้โค้ดแอปจาก commit `c95ab6a` ตัวติดตั้งดาวน์โหลดได้ถึงวันที่ 22 ธันวาคม 2026
+ส่วนเครื่องมือทดสอบและชุดออฟไลน์ดาวน์โหลดได้ถึงวันที่ 23 ธันวาคม 2026
 เก็บ ZIP ต้นฉบับทั้งสามไว้ในโฟลเดอร์เดียวกัน ตั้งชื่อไฟล์ตามรายการด้านล่าง
 และบันทึกรายการนี้เป็น `SHA256SUMS.txt` ในโฟลเดอร์นั้น
 
 ```text
-66b92e4022e745ec47ab9868195deb68141e2be138191e317d2133f32c53e442  windows-installer.zip
-aff12ba2a21ca1ef2f925af541217e963ab1d0366a05916b6a2d0a38800ace62  windows-offline.zip
-8cc8fee945aa021a049ea61ce49bad746bc3547ba5070015e52eeb272dd6bd3a  windows-vm-acceptance.zip
+79caf4b7959187b90315c6ce6fbcaf9841f198d4ede00ab6b175e7b4e38c1753  windows-installer.zip
+5118b1cbe1cf2fcb09d89bf42e3c9d47a09afb38c5927d2dd074427075cf9c5a  windows-offline.zip
+92533be8842713ce1c02a90fe64f169704337a45672b02707c6c169914eea278  windows-vm-acceptance.zip
 ```
 
 จากโฟลเดอร์ซอร์สของ StackCabin บนเครื่องเตรียมชุดทดสอบที่มี Python 3.11 ขึ้นไป
-ให้รันคำสั่งนี้ก่อนแตก ZIP ตัวอย่างใช้โฟลเดอร์ของชุดวันที่ 12 ธันวาคม
+ให้รันคำสั่งนี้ก่อนแตก ZIP ตัวอย่างใช้โฟลเดอร์ของชุดวันที่ 16 ธันวาคม
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261212
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261216
 ```
 
 คำสั่งนี้อ่าน ZIP โดยตรง ตรวจว่า manifest ของชุดออฟไลน์ตรงกับรายงานที่ได้ตอนสร้างชุด
@@ -208,7 +205,6 @@ dependencies ของ npm/Composer หรือ prerequisite ของ Linux �
 ตั้งแต่ตัวติดตั้งรุ่นทดลองวันที่ 15 ธันวาคม ในหน้า **สำรองข้อมูล** เลือกแถวตามชื่อโปรเจกต์และวันที่สำรอง แล้วกด **กู้คืนข้อมูล**
 ตรวจชื่อโปรเจกต์ วันที่ และพาธ ZIP ก่อนเลือกโฟลเดอร์ปลายทาง หากเก็บ ZIP ไว้นอกแอป
 ใช้ปุ่ม **กู้คืนจากไฟล์ ZIP** ที่ด้านบนของหน้า
-สำหรับชุดออฟไลน์วันที่ 12 ธันวาคม ให้ใช้ปุ่ม **กู้คืนข้อมูล** ด้านบนแล้วเลือกไฟล์ ZIP
 
 ชื่อไฟล์และโฟลเดอร์ภาษาไทยใช้ได้ รวมถึงชื่อที่มีช่องว่าง หากพบชื่อที่เก็บลง ZIP
 ของ StackCabin แล้วกู้คืนตามเดิมไม่ได้ เช่น ชื่อไฟล์บน Linux ที่มีเครื่องหมาย `\`
