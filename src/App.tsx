@@ -299,6 +299,17 @@ export default function App() {
     title?: string,
     cancellable = false,
   ) {
+    try {
+      await perform(action, title, cancellable);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+  async function perform(
+    action: () => Promise<unknown>,
+    title?: string,
+    cancellable = false,
+  ) {
     if (busy) return;
     setError(null);
     setBusy(true);
@@ -307,8 +318,6 @@ export default function App() {
     try {
       await action();
       await refresh();
-    } catch (e) {
-      setError(errorText(e));
     } finally {
       setBusy(false);
       setTask(null);
@@ -781,9 +790,7 @@ export default function App() {
                                 <small>{b.id.slice(0, 8)}</small>
                               </td>
                               <td>
-                                {new Date(b.createdAt).toLocaleString(
-                                  language,
-                                )}
+                                {new Date(b.createdAt).toLocaleString(language)}
                               </td>
                               <td>
                                 <span className="tag">
@@ -888,7 +895,7 @@ export default function App() {
           busy={busy}
           onClose={() => setWizard(null)}
           onSubmit={async (input) => {
-            await run(async () => {
+            await perform(async () => {
               let project: Project;
               if (input.mode === "new")
                 project = await api.create(
@@ -916,7 +923,6 @@ export default function App() {
               setNotice(`${project.spec.name} · ${t("configured")}`);
             });
           }}
-          onError={setError}
         />
       )}
       {error && (
@@ -2248,7 +2254,6 @@ function ProjectWizard({
   busy,
   onClose,
   onSubmit,
-  onError,
 }: {
   mode: Wizard["mode"];
   backup?: BackupInfo;
@@ -2258,7 +2263,6 @@ function ProjectWizard({
   busy: boolean;
   onClose: () => void;
   onSubmit: (input: WizardInput) => Promise<void>;
-  onError: (error: string) => void;
 }) {
   const [name, setName] = useState("");
   const [path, setPath] = useState("");
@@ -2276,7 +2280,10 @@ function ProjectWizard({
     ...baseSpec,
     runtimes: runtimes ?? baseSpec.runtimes,
   };
-  const [archive, setArchive] = useState(backup?.path ?? "");
+  const [selectedBackup, setSelectedBackup] = useState(backup);
+  const [formError, setFormError] = useState<string | null>(null);
+  const archive = selectedBackup?.path ?? "";
+  const requiresTrust = selectedBackup?.hasDatabase === true;
   const [detecting, setDetecting] = useState(false);
   useEffect(() => {
     if (mode !== "new" || !desktop) return;
@@ -2298,7 +2305,8 @@ function ProjectWizard({
   );
   useEffect(() => {
     setTrusted(false);
-  }, [mode, preset, path, name, archive, runtimes]);
+    setFormError(null);
+  }, [mode, preset, path, name, runtimes]);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -2321,7 +2329,7 @@ function ProjectWizard({
         setPreset(result.preset);
       }
     } catch (e) {
-      if (dialogRef.current?.open) onError(errorText(e));
+      if (dialogRef.current?.open) setFormError(errorText(e));
     } finally {
       setDetecting(false);
     }
@@ -2333,7 +2341,7 @@ function ProjectWizard({
     (mode === "import"
       ? !!spec
       : !!name.trim() && !/[\\/:]/.test(name) && ![".", ".."].includes(name)) &&
-    (mode !== "restore" || !!archive);
+    (mode !== "restore" || (!!archive && (!requiresTrust || trusted)));
   return (
     <dialog
       ref={dialogRef}
@@ -2344,10 +2352,12 @@ function ProjectWizard({
       }}
     >
       <form
-        onSubmit={(event) => {
+        onSubmit={async (event) => {
           event.preventDefault();
-          if (valid && !busy)
-            void onSubmit({
+          if (!valid || busy) return;
+          setFormError(null);
+          try {
+            await onSubmit({
               mode,
               name,
               path,
@@ -2356,6 +2366,9 @@ function ProjectWizard({
               spec,
               archive,
             });
+          } catch (error) {
+            setFormError(errorText(error));
+          }
         }}
       >
         <div className="modal-header">
@@ -2395,10 +2408,11 @@ function ProjectWizard({
         {mode === "restore" && (
           <label className="field">
             {t("backupArchive")}
-            {backup && archive === backup.path && (
+            {selectedBackup && (
               <strong>
-                {backup.projectName} ·{" "}
-                {new Date(backup.createdAt).toLocaleString(language)}
+                {selectedBackup.projectName} ·{" "}
+                {new Date(selectedBackup.createdAt).toLocaleString(language)} ·{" "}
+                {t(requiresTrust ? "backupFilesAndDatabase" : "backupFiles")}
               </strong>
             )}
             <div className="path-field">
@@ -2417,9 +2431,13 @@ function ProjectWizard({
                   setDetecting(true);
                   try {
                     const file = await pickArchive();
-                    if (file) setArchive(file);
+                    if (!file) return;
+                    setSelectedBackup(undefined);
+                    setTrusted(false);
+                    setFormError(null);
+                    setSelectedBackup(await api.inspectBackup(file));
                   } catch (e) {
-                    if (dialogRef.current?.open) onError(errorText(e));
+                    if (dialogRef.current?.open) setFormError(errorText(e));
                   } finally {
                     setDetecting(false);
                   }
@@ -2435,6 +2453,7 @@ function ProjectWizard({
             {mode === "restore" ? t("destination") : t("name")}
             <input
               autoFocus
+              disabled={busy}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("namePlaceholder")}
@@ -2527,15 +2546,25 @@ function ProjectWizard({
             type="checkbox"
             checked={trusted}
             disabled={
-              busy || detecting || (mode !== "restore" && !preview.plan)
+              busy ||
+              detecting ||
+              (mode === "restore" ? !archive : !preview.plan)
             }
+            required={requiresTrust}
             onChange={(e) => setTrusted(e.target.checked)}
           />
           <span>
             {t("trust")}
-            <small>{t("trustSub")}</small>
+            <small>
+              {t(requiresTrust ? "databaseRestoreTrust" : "trustSub")}
+            </small>
           </span>
         </label>
+        {formError && (
+          <p className="wizard-error" role="alert">
+            {formError}
+          </p>
+        )}
         <div className="modal-footer">
           <button
             type="button"

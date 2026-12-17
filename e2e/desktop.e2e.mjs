@@ -2,7 +2,7 @@ import { browser, $, $$ } from "@wdio/globals";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { writeFile, unlink } from "node:fs/promises";
+import { readFile, writeFile, unlink } from "node:fs/promises";
 import { invoke, invokeLong } from "./ipc.mjs";
 describe("StackCabin native desktop", () => {
   before(async () => {
@@ -151,6 +151,103 @@ describe("StackCabin native desktop", () => {
     await browser.saveScreenshot(
       path.resolve("artifacts/stackcabin-desktop.png"),
     );
+  });
+
+  it("restores the selected SQLite snapshot after correcting a destination collision", async () => {
+    const parent = process.env.STACKCABIN_E2E_PROJECTS;
+    const source = await invoke("project_create", {
+      parent,
+      name: "restore-source",
+      preset: "static",
+      trusted: true,
+    });
+    const query = (id, sql) => invoke("database_query", { id, sql });
+    const backup = () =>
+      invoke("backup_create", { id: source.id, operationId: randomUUID() });
+    const document = "รายงาน 01.txt";
+    const sourceFile = path.join(source.path, document);
+    await invoke("database_attach", { id: source.id, engine: "sqlite" });
+    await query(source.id, "CREATE TABLE notes (body TEXT)");
+    await query(source.id, "INSERT INTO notes VALUES ('first')");
+    await writeFile(sourceFile, "first");
+    const first = await backup();
+    await query(source.id, "UPDATE notes SET body = 'second'");
+    await writeFile(sourceFile, "second");
+    await backup();
+
+    const info = await invoke("backup_inspect", { archive: first.path });
+    assert.equal(info.id, first.id);
+    assert.equal(info.hasDatabase, true);
+    await $("nav button:nth-child(5)").click();
+    await browser.waitUntil(async () => (await $$("tbody tr")).length === 2);
+    const rows = await $$("tbody tr");
+    for (const row of rows) {
+      if ((await row.$("small").getText()) === first.id.slice(0, 8)) {
+        await row.$(".backup-actions button").click();
+        break;
+      }
+    }
+    await $("dialog").waitForDisplayed();
+    assert.equal(
+      await $('dialog input[aria-label="Backup ZIP file"]').getValue(),
+      first.path,
+    );
+    // Only the OS folder picker is substituted. Both submissions use native IPC.
+    await browser.execute((folder) => {
+      sessionStorage.setItem("stackcabin:e2e:next-folder", folder);
+    }, parent);
+    await $('dialog button[title="Choose folder"]').click();
+    const setFolderName = (value) =>
+      browser.execute((value) => {
+        const input = document.querySelector(
+          "dialog input[required]:not([type=checkbox])",
+        );
+        const setter = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        ).set;
+        setter.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }, value);
+    const trust = $("dialog input[type=checkbox]");
+    const submit = $("dialog .modal-footer button.primary");
+    await setFolderName(source.spec.name);
+    await trust.waitForEnabled();
+    assert.equal(await trust.isSelected(), false);
+    assert.equal(await submit.isEnabled(), false);
+    await trust.click();
+    await submit.scrollIntoView();
+    await submit.waitForEnabled();
+    await submit.click();
+    const alert = $('dialog [role="alert"]');
+    await alert.waitForDisplayed();
+    assert.match(
+      await alert.getText(),
+      /existing projects are never overwritten/,
+    );
+    assert.equal(await readFile(sourceFile, "utf8"), "second");
+
+    const copy = "restore สำเนา";
+    await setFolderName(copy);
+    await browser.waitUntil(async () => !(await trust.isSelected()));
+    await trust.click();
+    await submit.scrollIntoView();
+    await submit.waitForEnabled();
+    await submit.click();
+    await $("dialog").waitForDisplayed({ reverse: true });
+    const restored = (await invoke("snapshot")).projects.find(
+      (project) => path.basename(project.path) === copy,
+    );
+    assert.ok(restored);
+    assert.notEqual(restored.id, source.id);
+    assert.equal(
+      await readFile(path.join(restored.path, document), "utf8"),
+      "first",
+    );
+    const notes = async (id) =>
+      JSON.parse(await query(id, "SELECT body FROM notes")).rows;
+    assert.deepEqual(await notes(restored.id), [["first"]]);
+    assert.deepEqual(await notes(source.id), [["second"]]);
   });
 
   it("recovers and stops a partially failed project from the Projects list", async function () {

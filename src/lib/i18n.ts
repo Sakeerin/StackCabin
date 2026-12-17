@@ -97,6 +97,8 @@ const en = {
   backupSize: "Size",
   backupFiles: "Files",
   backupFilesAndDatabase: "Files and database",
+  databaseRestoreTrust:
+    "This backup includes a database. Confirm trust to run its restore commands.",
   backupArchive: "Backup ZIP file",
   chooseBackup: "Choose a backup ZIP",
   export: "Export",
@@ -273,6 +275,8 @@ const th: Record<Key, string> = {
   backupSize: "ขนาด",
   backupFiles: "ไฟล์โปรเจกต์",
   backupFilesAndDatabase: "ไฟล์โปรเจกต์และฐานข้อมูล",
+  databaseRestoreTrust:
+    "สำเนานี้มีฐานข้อมูล โปรดยืนยันความเชื่อถือเพื่อให้แอปรันคำสั่งกู้คืนฐานข้อมูล",
   backupArchive: "ไฟล์สำรอง ZIP",
   chooseBackup: "เลือกไฟล์สำรอง ZIP",
   export: "ส่งออก",

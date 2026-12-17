@@ -78,6 +78,8 @@ export const api = {
   stopService: (id: string) => call<void>("service_stop", { id }),
   backup: (id: string, operationId: string) =>
     call<BackupInfo>("backup_create", { id, operationId }),
+  inspectBackup: (archive: string) =>
+    call<BackupInfo>("backup_inspect", { archive }),
   restore: (archive: string, destination: string, trusted: boolean) =>
     call<Project>("backup_restore", { archive, destination, trusted }),
   exportBackup: (id: string, destination: string) =>
@@ -97,6 +99,14 @@ export async function subscribe(handler: (event: AppEvent) => void) {
 export async function pickDirectory(): Promise<string | null> {
   if (!desktop)
     throw new Error("Folder selection is available in the desktop app.");
+  if (import.meta.env.VITE_STACKCABIN_E2E === "1") {
+    // WebDriver controls the WebView, while the folder picker belongs to the OS.
+    const folder = sessionStorage.getItem("stackcabin:e2e:next-folder");
+    if (folder) {
+      sessionStorage.removeItem("stackcabin:e2e:next-folder");
+      return folder;
+    }
+  }
   const { open } = await import("@tauri-apps/plugin-dialog");
   const path = await open({ directory: true, multiple: false });
   return typeof path === "string" ? path : null;

@@ -34,6 +34,7 @@ vi.mock("./lib/api", async (original) => ({
     template: vi.fn(),
     create: vi.fn(),
     import: vi.fn(),
+    inspectBackup: vi.fn(),
     restore: vi.fn(),
     plan: vi.fn(),
     saveProject: vi.fn(),
@@ -113,7 +114,9 @@ it("restores the selected backup to a new folder and clears the source on a fres
     ...emptySnapshot,
     backups: [first, second],
   });
-  vi.mocked(api.restore).mockResolvedValue(databaseProject("copy"));
+  vi.mocked(api.restore)
+    .mockRejectedValueOnce("Destination already exists")
+    .mockResolvedValueOnce(databaseProject("copy"));
   vi.mocked(pickDirectory).mockResolvedValueOnce("D:/งาน");
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "Backups" }));
@@ -130,13 +133,34 @@ it("restores the selected backup to a new folder and clears the source on a fres
   });
   fireEvent.click(dialog.getByTitle("Choose folder"));
   const submit = dialog.getByRole("button", { name: "Restore backup" });
+  const trust = dialog.getByRole("checkbox");
+  await waitFor(() => expect(trust).toBeEnabled());
+  expect(trust).toBeRequired();
+  expect(trust).not.toBeChecked();
+  expect(submit).toBeDisabled();
+  fireEvent.click(trust);
+  fireEvent.click(submit);
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "Destination already exists",
+  );
+  expect(api.restore).toHaveBeenCalledExactlyOnceWith(
+    second.path,
+    "D:/งาน/กู้คืน",
+    true,
+  );
+  fireEvent.change(dialog.getByPlaceholderText("my-next-idea"), {
+    target: { value: "สำเนาใหม่" },
+  });
+  expect(dialog.queryByRole("alert")).toBeNull();
+  expect(trust).not.toBeChecked();
+  fireEvent.click(trust);
   await waitFor(() => expect(submit).toBeEnabled());
   fireEvent.click(submit);
   await waitFor(() =>
-    expect(api.restore).toHaveBeenCalledExactlyOnceWith(
+    expect(api.restore).toHaveBeenLastCalledWith(
       second.path,
-      "D:/งาน/กู้คืน",
-      false,
+      "D:/งาน/สำเนาใหม่",
+      true,
     ),
   );
   await waitFor(() =>
@@ -149,6 +173,10 @@ it("restores the selected backup to a new folder and clears the source on a fres
     external.getByRole("textbox", { name: "Backup ZIP file" }),
   ).toHaveValue("");
   vi.mocked(pickArchive).mockResolvedValueOnce("D:/export.zip");
+  vi.mocked(api.inspectBackup).mockResolvedValueOnce({
+    ...first,
+    path: "D:/export.zip",
+  });
   fireEvent.click(
     external.getByRole("button", { name: "Choose a backup ZIP" }),
   );
@@ -156,6 +184,72 @@ it("restores the selected backup to a new folder and clears the source on a fres
     expect(
       external.getByRole("textbox", { name: "Backup ZIP file" }),
     ).toHaveValue("D:/export.zip"),
+  );
+  expect(api.inspectBackup).toHaveBeenCalledWith("D:/export.zip");
+  expect(external.getByRole("checkbox")).not.toBeRequired();
+});
+
+it("inspects external backups, resets trust on replacement and keeps file-only restore optional", async () => {
+  vi.mocked(api.snapshot).mockResolvedValue(emptySnapshot);
+  const backup = {
+    id: "archive",
+    projectName: "Archive",
+    createdAt: "2026-12-16T10:00:00Z",
+    bytes: 42,
+    path: "D:/database.zip",
+    hasDatabase: true,
+  };
+  vi.mocked(pickDirectory).mockResolvedValueOnce("D:/projects");
+  vi.mocked(pickArchive)
+    .mockResolvedValueOnce(backup.path)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce("D:/broken.zip")
+    .mockResolvedValueOnce("D:/files.zip");
+  vi.mocked(api.inspectBackup)
+    .mockResolvedValueOnce(backup)
+    .mockRejectedValueOnce("Missing backup.json")
+    .mockResolvedValueOnce({
+      ...backup,
+      path: "D:/files.zip",
+      hasDatabase: false,
+    });
+  vi.mocked(api.restore).mockResolvedValueOnce(databaseProject("restored"));
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Backups" }));
+  fireEvent.click(screen.getByRole("button", { name: "Restore from ZIP" }));
+  const dialog = within(screen.getByRole("dialog"));
+  const choose = dialog.getByRole("button", { name: "Choose a backup ZIP" });
+  const trust = dialog.getByRole("checkbox");
+  const submit = dialog.getByRole("button", { name: "Restore backup" });
+  fireEvent.change(dialog.getByPlaceholderText("my-next-idea"), {
+    target: { value: "copy" },
+  });
+  fireEvent.click(dialog.getByTitle("Choose folder"));
+  await waitFor(() => expect(choose).toBeEnabled());
+  fireEvent.click(choose);
+  await waitFor(() => expect(trust).toBeRequired());
+  expect(submit).toBeDisabled();
+  fireEvent.click(trust);
+  fireEvent.click(choose);
+  await waitFor(() => expect(submit).toBeEnabled());
+  expect(trust).toBeChecked();
+  fireEvent.click(choose);
+  expect(await dialog.findByRole("alert")).toHaveTextContent(
+    "Missing backup.json",
+  );
+  expect(trust).not.toBeChecked();
+  expect(submit).toBeDisabled();
+  expect(api.restore).not.toHaveBeenCalled();
+  fireEvent.click(choose);
+  await waitFor(() => expect(submit).toBeEnabled());
+  expect(dialog.queryByRole("alert")).toBeNull();
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(api.restore).toHaveBeenCalledExactlyOnceWith(
+      "D:/files.zip",
+      "D:/projects/copy",
+      false,
+    ),
   );
 });
 

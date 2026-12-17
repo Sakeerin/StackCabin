@@ -180,6 +180,13 @@ async fn backup_create(
     core.backup(&id, &operation_id).await.map_err(message)
 }
 #[tauri::command]
+async fn backup_inspect(archive: PathBuf) -> Result<BackupInfo, String> {
+    tokio::task::spawn_blocking(move || stackcabin_core::backup::inspect_backup(&archive))
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(message)
+}
+#[tauri::command]
 async fn backup_restore(
     core: Core<'_>,
     archive: String,
@@ -335,6 +342,7 @@ pub fn run() {
             service_start,
             service_stop,
             backup_create,
+            backup_inspect,
             backup_restore,
             backup_export,
             settings_save,

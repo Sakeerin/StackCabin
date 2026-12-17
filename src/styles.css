@@ -1650,6 +1650,15 @@ select {
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
+.wizard-error {
+  margin: 14px 0 0;
+  border-left: 3px solid #bb6646;
+  padding: 8px 12px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
 .modal-footer {
   display: flex;
   justify-content: flex-end;

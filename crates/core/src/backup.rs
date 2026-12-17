@@ -109,15 +109,8 @@ impl BackupManager {
             if path.extension().is_none_or(|e| e != "zip") {
                 continue;
             }
-            if let Ok(manifest) = read_manifest(&path) {
-                result.push(BackupInfo {
-                    id: manifest.id,
-                    project_name: manifest.project.name,
-                    created_at: manifest.created_at,
-                    bytes: std::fs::metadata(&path)?.len(),
-                    path: path.to_string_lossy().into(),
-                    has_database: manifest.has_database,
-                });
+            if let Ok((manifest, _)) = read_manifest(&path) {
+                result.push(backup_info(&path, manifest)?);
             }
         }
         result.sort_by(|a, b| b.created_at.cmp(&a.created_at));
@@ -297,17 +290,7 @@ impl BackupManager {
         std::fs::create_dir(&staging)?;
         let mut destination_owned = false;
         let result: Result<RestoredProject> = async {
-            let manifest = read_manifest(archive)?;
-            anyhow::ensure!(manifest.schema_version == 1, "Unsupported backup schema");
-            crate::project::validate_spec(&manifest.project)?;
-            anyhow::ensure!(
-                manifest.has_database == manifest.project.database.is_some(),
-                "Backup database flag does not match the project database settings"
-            );
-            anyhow::ensure!(
-                manifest.has_database == manifest.files.contains_key("database.dump"),
-                "Backup database flag does not match the database.dump checksum record"
-            );
+            let manifest = restore_manifest(archive)?;
             if manifest.has_database {
                 anyhow::ensure!(
                     trusted,
@@ -446,14 +429,50 @@ fn write_new_file(
         .context("Could not publish the completed backup export")?;
     Ok(())
 }
-fn read_manifest(path: &Path) -> Result<BackupManifest> {
+
+fn backup_info(path: &Path, manifest: BackupManifest) -> Result<BackupInfo> {
+    Ok(BackupInfo {
+        id: manifest.id,
+        project_name: manifest.project.name,
+        created_at: manifest.created_at,
+        bytes: std::fs::metadata(path)?.len(),
+        path: path.to_string_lossy().into(),
+        has_database: manifest.has_database,
+    })
+}
+
+pub fn inspect_backup(path: &Path) -> Result<BackupInfo> {
+    backup_info(path, restore_manifest(path)?)
+}
+
+fn restore_manifest(path: &Path) -> Result<BackupManifest> {
+    let (manifest, contains_dump) = read_manifest(path)?;
+    anyhow::ensure!(manifest.schema_version == 1, "Unsupported backup schema");
+    crate::project::validate_spec(&manifest.project)?;
+    anyhow::ensure!(
+        manifest.has_database == manifest.project.database.is_some(),
+        "Backup database flag does not match the project database settings"
+    );
+    anyhow::ensure!(
+        manifest.has_database == manifest.files.contains_key("database.dump"),
+        "Backup database flag does not match the database.dump checksum record"
+    );
+    anyhow::ensure!(
+        manifest.has_database == contains_dump,
+        "Backup contents do not match the database.dump checksum record"
+    );
+    Ok(manifest)
+}
+
+fn read_manifest(path: &Path) -> Result<(BackupManifest, bool)> {
     let mut archive = zip::ZipArchive::new(std::fs::File::open(path)?)?;
+    let contains_dump = archive.index_for_name("database.dump").is_some();
     let file = archive.by_name("backup.json")?;
     anyhow::ensure!(
         file.size() <= MAX_MANIFEST_BYTES,
         "Backup manifest is too large"
     );
-    Ok(serde_json::from_reader(file)?)
+    Ok((serde_json::from_reader(file)?, contains_dump))
 }
 
 fn archive_name(relative: &Path) -> Result<String> {
@@ -821,6 +840,8 @@ mod tests {
             writer.start_file("backup.json", options).unwrap();
             serde_json::to_writer(&mut writer, &manifest).unwrap();
             writer.finish().unwrap();
+            let inspection = inspect_backup(&archive).unwrap_err();
+            assert!(inspection.to_string().contains(message), "{inspection:#}");
             let error = core
                 .restore(&archive, &destination, true)
                 .await
