@@ -271,6 +271,14 @@ runtime installs, plus real backup/SQLite restore completion during shutdown.
    complementary evidence; include platform-specific installer/storage failures.
 7. Back up and restore source plus each database into a new project. Check secret
    exclusions, original project preservation, Thai/spaced paths and restored data.
+   On builds with ZIP inspection, export two snapshots with different content.
+   Use the native file picker to select the older ZIP and verify its name, date
+   and contents. Cancel a second pick and check that the selection is unchanged.
+   A database restore requires Trust. Choose an existing destination, check the
+   error inside the dialog, then rename the destination and confirm Trust again.
+   Verify the older files and rows in the copy and newer data in the original.
+   Repeat with a files-only ZIP and leave Trust unchecked. Confirm the restored
+   project cannot start until trusted.
 8. Upgrade from the previous supported installer while retaining actual project
    data, selected runtimes, settings and backups. Exercise both the OS default
    data location without `STACKCABIN_DATA_DIR` and an explicit Thai/spaced custom

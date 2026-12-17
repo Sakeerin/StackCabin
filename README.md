@@ -16,9 +16,12 @@ for current-artifact discovery and checksum verification. Contributors can run
 `node .github/scripts/preview-installers.mjs` to locate the latest successful
 main-branch build with all four platform artifacts still available.
 
-The [15 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/49467243475)
-use `c95ab6a`. On the Backups page, choose a project's dated entry to restore
+The [17 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/50032063802)
+use `e1f14a9`. On the Backups page, choose a project's dated entry to restore
 that copy into a new folder, or use **Restore from ZIP** for an external archive.
+Review the project, date and contents before continuing. Database restores
+require explicit trust. If the destination exists, change its name in the same
+dialog and confirm trust again. The original folder stays intact.
 Backup reports the source path if the archive cannot preserve a
 filename, including a literal backslash on Unix. Restore checks that the project's
 database settings, snapshot and checksum record agree before creating the
@@ -29,7 +32,7 @@ Each installer includes the 943 license and attribution files verified against
 the locked Rust archives, plus upstream notices for 40 additional crate versions.
 Choose the matching `development-installers-*` artifact for Windows x64 (NSIS),
 Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
-download with its `SHA256SUMS.txt`. GitHub retains these downloads until 22 December 2026.
+download with its `SHA256SUMS.txt`. GitHub retains these downloads until 24 December 2026.
 Signing and clean-machine certification remain release gates.
 
 The [16 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/49718043430/artifacts/16962488138)
@@ -278,6 +281,10 @@ server's continued health. Run it alone with
 `cargo test -p stackcabin-core --test owner_lifecycle`.
 Desktop WebDriver is compiled
 only with the `e2e` feature and is absent from normal application builds.
+The restore test creates two SQLite backups, selects the older one, retries
+after a destination collision and checks both projects' files and database rows.
+Only folder selection uses a test-provided path. The native picker is covered
+by the [manual acceptance checklist](docs/VM_ACCEPTANCE.md).
 The desktop recovery test starts two managed Node.js processes behind Caddy,
 lets one exit, then exercises Restart and Stop from the Projects list. It
 downloads the pinned Node.js and Caddy archives into the test workspace.
