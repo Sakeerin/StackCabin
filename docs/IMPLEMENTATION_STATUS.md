@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **17 December 2026**.
+Development version: **0.1.0**, checked on **18 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -397,7 +397,7 @@ retains its earlier run-specific verification counts and download history.
 
 | Check                        | Latest evidence and scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cross-platform CI | All eleven jobs passed for `e1f14a9` on Windows x64, Ubuntu 22.04/24.04 and macOS 15 Intel and Apple Silicon. GitHub initially had no available ARM runner. The affected CI and DMG checks passed on retry. [CI results](https://github.com/Sakeerin/StackCabin/actions/runs/50031965014) |
+| Cross-platform CI | All eleven jobs passed for [the installer source](https://github.com/Sakeerin/StackCabin/actions/runs/50031965014) (`e1f14a9`) and [the extended VM verifier](https://github.com/Sakeerin/StackCabin/actions/runs/50276145072) (`6372512`) on Windows x64, Ubuntu 22.04/24.04 and macOS 15 Intel and Apple Silicon. The latest Apple Silicon runtime check passed on retry after GitHub could not allocate a runner. |
 | Core/frontend | All 31 frontend tests, 46 Rust library and core integration tests and the production frontend build passed on the Windows development host. CI also passed the full core suite, Clippy, formatting and generated IPC checks. |
 | Desktop | Six desktop E2E cases and four lifecycle sessions passed on each CI target, along with two desktop exit-coordination tests. Native folder selection and tray pointer interaction remain manual checks. |
 | Native tools                 | Managed Node 22/24, npm/pnpm/Yarn, Caddy and concurrent HTTP passed on all five targets; Windows also exercises PHP 8.4/8.5. Unreachable machine proxies do not redirect loopback health checks.                                                                                                                                                                                                                                                                                                                   |
@@ -415,7 +415,7 @@ retains its earlier run-specific verification counts and download history.
 | Earlier macOS 14 ARM         | [41270976722](https://github.com/Sakeerin/StackCabin/actions/runs/41270976722): the `2b3836e` ARM DMG passed checksums, mount/copy, dependency/minimum-OS checks and startup on macOS 14.8.9.                                                                                                                                                                                                                                                                                                                      |
 | Earlier macOS 14 x64         | [41270979416](https://github.com/Sakeerin/StackCabin/actions/runs/41270979416): the `2b3836e` Intel DMG passed those checks through Rosetta on the ARM runner. Current installers and native Intel macOS 14 still need maintained-machine acceptance.                                                                                                                                                                                                                                                              |
 | Actual disk exhaustion       | [41209951170](https://github.com/Sakeerin/StackCabin/actions/runs/41209951170), Ubuntu 24.04: bounded 32 MiB tmpfs produced real ENOSPC for settings writes and runtime extraction; old data survived, staging was cleaned, and retries succeeded after freeing owned space.                                                                                                                                                                                                                                       |
-| Windows offline installation | A hosted Windows runner installed the `c95ab6a` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/49718043430) |
+| Windows offline installation | A hosted Windows runner installed the `e1f14a9` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971) |
 
 Six atomic-write regressions exercise released/persistent Windows sharing locks,
 read-only files, failed publication cleanup, Thai/space paths and complete reads
@@ -493,21 +493,29 @@ PostgreSQL dump and restore checks. The logs and baselines are retained locally
 in `artifacts/upgrade-evidence-50034679543/`. These hosted runs do not cover a
 clean Windows 10 or Windows 11 desktop.
 
-The 16 December offline bundle and VM test kit use installer run `49467243475`
-from `c95ab6a`. The hosted build and installation reports agree on bundle manifest
-SHA-256 `0834007c0c1ded4a0766e32e56621e78b94274829bf6ed6a93e4c378e9292c83`.
+The [18 December offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971)
+and [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/50274587947)
+use installer run `50032063802` from `e1f14a9`. The assembly checkout `a473b84`
+changed only documentation. The hosted build and installation reports agree on
+manifest SHA-256 `4589a387ef59d80d883129e868f19f575692c9636ec7eb9925a9c4147522085d`.
 The standard-user kit check served five projects concurrently and completed
 MariaDB and PostgreSQL dump and restore. The installation job verified all
 eleven tools and reopened the existing ten-project workspace. The runner already
 had WebView2 and Visual C++ installed. Clean-machine acceptance is pending.
-[Offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/49718043430) and
-[VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/49718058082)
 
-The preparation machine retained all three ZIPs in `artifacts/windows-vm-kit-20261216/`.
-It reused matching local payloads while transferring the offline archive and
-checked each complete ZIP against GitHub's SHA-256. The kit verifier matched
-both installer copies and the acceptance executable. All 25 files listed in
-the offline manifest also passed size and SHA-256 checks.
+The [VM kit verifier](VM_ACCEPTANCE.md#windows-runtime-test-kit) accepts
+`--evidence` to check the hosted reports against the verified ZIPs. It checks
+the packaging receipt, assembly source, manifest, installed catalog, runtime
+count, prerequisite results and persistence status. It rejects reports that
+claim clean-machine acceptance from a hosted job. The original three-ZIP check
+remains available without the reports.
+
+On the preparation machine, all three ZIPs in `artifacts/windows-vm-kit-20261218/`
+matched their GitHub SHA-256 digests. Both installer copies, the acceptance
+executable and all 25 listed offline files passed verification. The hosted reports
+in `artifacts/offline-windows-50274588971/` matched that set. Pairing those
+reports with the 16 December ZIPs was rejected, while the 16 December ZIPs
+passed with their original reports.
 
 The [9 December offline ZIP](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654/artifacts/16252566708)
 installed through its own wrapper at a Thai/spaced path. Its GitHub artifact and

@@ -35,16 +35,17 @@ Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
 download with its `SHA256SUMS.txt`. GitHub retains these downloads until 24 December 2026.
 Signing and clean-machine certification remain release gates.
 
-The [16 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/49718043430/artifacts/16962488138)
-contains the same installer as the 15 December Windows preview (`c95ab6a`),
-including restore directly from a selected backup. A hosted runner installed it
-and reopened ten existing projects and five databases. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/49718043430)
+The [18 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971/artifacts/17217585011)
+contains the 17 December Windows preview (`e1f14a9`), including ZIP inspection
+and the trust prompt for database restores. A hosted runner installed it
+and reopened ten existing projects and five databases. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971)
 Download `development-offline-windows-x64` and use its `offline-windows-x64/`
 folder after extraction. `windows-offline-verification` contains the ZIP checksum,
 source, availability and preflight reports. The `windows-offline-installation-evidence` artifact
 records eleven tools, database backup/restore and preserved app data on a hosted
-Windows runner. The matching [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/49718058082/artifacts/16963046105)
-and the offline bundle are available until 23 December 2026.
+Windows runner. The matching [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/50274587947/artifacts/17217190410)
+and offline bundle are available until 25 December 2026. Download the separate
+normal installer by 24 December to [verify all three archives and the installation reports](docs/VM_ACCEPTANCE.md#windows-runtime-test-kit).
 
 Historical internal [Unix QA desktop packs](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
 included matching offline PHP 8.4/8.5, Node 22/24 and database runtimes for Linux,
