@@ -75,6 +75,22 @@ It also matches the offline manifest to the packaging report, checks the size
 and SHA-256 of every listed file, and reports missing or unlisted payloads.
 Record the reported run and commit with the VM results.
 
+To cross-check the hosted installation, extract `windows-offline-verification`
+into a `verification/` directory and `windows-offline-installation-evidence`
+into an adjacent `installation/` directory. Both artifacts must come from the
+same successful offline bundle run. Pass their common parent to the verifier:
+
+```powershell
+python .github/scripts/verify-windows-vm-kit.py 'D:/QA/StackCabin kit' --evidence 'D:/QA/reports'
+```
+
+This also checks the producer's ZIP digest, build and installer identities,
+installed catalog and trust files, runtime count, prerequisite checks and
+standard-user persistence result. A missing prerequisite before installation
+is allowed if the post-installation check confirms it is present. These checks
+compare reports to the selected files. They do not run the installer or certify
+a clean VM. Without `--evidence`, the command checks the three ZIPs alone.
+
 From the extracted kit directory, use PowerShell to check the normal installer
 ZIP before copying it to the VM. Adjust the path for the downloaded ZIP.
 

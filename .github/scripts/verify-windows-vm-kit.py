@@ -77,9 +77,76 @@ def verify_offline_manifest(archive, installer_digest):
             relative = member.filename[len(prefix):]
             if relative not in names and relative not in controls:
                 raise ValueError(f"Unlisted offline file: {relative}")
+    return manifest, report
 
 
-def verify(root):
+def read_report(path):
+    with path.open("rb") as stream:
+        data = stream.read(1024 * 1024 + 1)
+    if len(data) > 1024 * 1024:
+        raise ValueError(f"Oversized report: {path.name}")
+    report = json.loads(data)
+    if not isinstance(report, dict):
+        raise ValueError(f"Expected a JSON object: {path.name}")
+    return report
+
+
+def verify_evidence(directory, offline_digest, source, manifest, build):
+    """Match separately retained hosted reports to the already verified archives."""
+    verification = directory / "verification"
+    installation = directory / "installation"
+    receipt = read_report(verification / "ARTIFACT_RECEIPT.json")
+    if receipt["sha256"] != offline_digest:
+        raise ValueError("Producer receipt selects a different offline ZIP")
+    if (read_report(verification / "BUILD_VERIFICATION.json") != build
+            or build["schemaVersion"] != 1 or build["source"] != source
+            or build["scope"] != "package-job"
+            or build["installerExecuted"] is not False):
+        raise ValueError("Packaging report does not match the offline ZIP")
+
+    installed = read_report(installation / "acceptance.json")
+    if (installed["schemaVersion"] != 1 or installed["scope"] != "installation-job"
+            or not re.fullmatch(r"[0-9a-f]{40}", source["assemblyCommit"])
+            or installed["sourceCommit"] != source["assemblyCommit"]
+            or installed["bundleManifestSha256"] != build["manifestSha256"]):
+        raise ValueError("Installation report belongs to a different build")
+    required = ("installerExecuted", "standardUser", "systemOnlyPath", "persistenceVerified")
+    if (any(installed[key] is not True for key in required)
+            or installed["onlineProxy"] != "unreachable"
+            or installed["cleanMachineAcceptance"] != "pending"):
+        raise ValueError("Incomplete hosted installation or data preservation evidence")
+
+    hashes = {item["file"]: item["sha256"] for item in manifest["files"]}
+    for name in ("catalog.json", "catalog.sig", "public-key.txt"):
+        if (installed["installedResources"][name] != hashes[name]
+                or source["catalogHashes"]["runtime-catalog/" + name] != hashes[name]):
+            raise ValueError(f"Installed resource differs from the bundle: {name}")
+    # Archive filenames are the SHA-256 digests of the packaged runtimes.
+    runtimes = [name for name in hashes if re.fullmatch(r"[0-9a-f]{64}", name)]
+    if not runtimes or any(hashes[name] != name for name in runtimes):
+        raise ValueError("Missing runtime archives or mismatched runtime filenames")
+    count = len(runtimes)
+    version = manifest["appVersion"]
+    if (type(installed["runtimeCount"]) is not int or installed["runtimeCount"] != count
+            or not re.fullmatch(re.escape(version) + r"(?:\.0)?(?:\+.*)?", installed["installedVersion"])):
+        raise ValueError("Installed version or runtime count differs from the bundle")
+
+    before = read_report(installation / "before.json")
+    after = read_report(installation / "after.json")
+    for check in (build["preflight"], before, after):
+        if (check["bundleVerified"] is not True or check["installerSha256"] != hashes["StackCabin-setup.exe"]
+                or check["fileCount"] != len(hashes) or check["appVersion"] != version
+                or type(check["runtimeCount"]) is not int or check["runtimeCount"] != count):
+            raise ValueError("Preflight identity differs from the bundle")
+        for dependency in ("visualCpp", "webView2"):
+            if check[dependency]["payloadVerified"] is not True:
+                raise ValueError(f"Unverified prerequisite: {dependency}")
+    for dependency in ("visualCpp", "webView2"):
+        if after[dependency]["installationNeeded"] is not False:
+            raise ValueError(f"Missing prerequisite after installation: {dependency}")
+
+
+def verify(root, evidence=None):
     pins = checksums((root / "SHA256SUMS.txt").read_text(encoding="utf-8-sig"))
     if pins.keys() != ARCHIVES:
         raise ValueError("Expected checksum records for all three VM archives")
@@ -119,22 +186,27 @@ def verify(root):
         smoke = checksums(metadata(kit, "SHA256SUMS.txt"))
         if smoke.keys() != {"native-smoke.exe"}:
             raise ValueError("Missing acceptance executable checksum")
-        verify_offline_manifest(offline, digest)
+        manifest, build = verify_offline_manifest(offline, digest)
         for archive, name, expected in (
             (normal, installer, digest),
             (kit, "native-smoke.exe", smoke["native-smoke.exe"]),
         ):
             with archive.open(name) as stream:
                 check_hash(stream, expected, name)
+        if evidence is not None:
+            verify_evidence(evidence, pins["windows-offline.zip"], source, manifest, build)
     return run, commit
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kit_directory", type=Path)
+    parser.add_argument("--evidence", type=Path, help="Directory containing verification/ and installation/ reports")
     args = parser.parse_args()
     try:
-        run_id, source_commit = verify(args.kit_directory)
+        run_id, source_commit = verify(args.kit_directory, args.evidence)
     except (OSError, BadZipFile, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"VM kit verification failed: {error}\n")
     print(f"PASS Windows VM kit for installer run {run_id}, source {source_commit}")
+    if args.evidence is not None:
+        print("PASS Matching hosted Windows installation evidence. Clean-machine acceptance remains pending.")
