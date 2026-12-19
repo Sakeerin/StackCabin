@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **18 December 2026**.
+Development version: **0.1.0**, checked on **19 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -94,6 +94,19 @@ production acceptance gate remains open.
   runtime packs; distributed QA apps exclude E2E plugins. See [QA usage](QA_DESKTOP.md).
 
 ## Current verification
+
+The Runtimes page lists the projects that need each tool and links directly
+to their settings via project details. The Unused filter totals the installed
+size of versions with no project references. Setup and removal share the same
+selection rules for PHP and Node pins, Caddy, Composer, CA certificates, pnpm,
+Yarn and attached database servers. Direct Node entry points can select a
+package manager through their lockfile. SQLite requires no server package.
+
+The native removal command checks project references again and refuses to
+remove tools while an installation holds the runtime lock. The desktop test
+checks a stopped project's disabled Remove button and calls native removal
+directly to verify rejection. It forgets the test project, removes its unused
+Node version via the UI and verifies that the source file is still present.
 
 The restore dialog shows the project, date and contents of a selected backup.
 For an external ZIP, the native inspector checks the manifest and database
@@ -397,16 +410,16 @@ retains its earlier run-specific verification counts and download history.
 
 | Check                        | Latest evidence and scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cross-platform CI | All eleven jobs passed for [the installer source](https://github.com/Sakeerin/StackCabin/actions/runs/50031965014) (`e1f14a9`) and [the extended VM verifier](https://github.com/Sakeerin/StackCabin/actions/runs/50276145072) (`6372512`) on Windows x64, Ubuntu 22.04/24.04 and macOS 15 Intel and Apple Silicon. The latest Apple Silicon runtime check passed on retry after GitHub could not allocate a runner. |
-| Core/frontend | All 31 frontend tests, 46 Rust library and core integration tests and the production frontend build passed on the Windows development host. CI also passed the full core suite, Clippy, formatting and generated IPC checks. |
-| Desktop | Six desktop E2E cases and four lifecycle sessions passed on each CI target, along with two desktop exit-coordination tests. Native folder selection and tray pointer interaction remain manual checks. |
+| Cross-platform CI | All eleven [CI jobs](https://github.com/Sakeerin/StackCabin/actions/runs/50445537009) passed for `41123eb` on Windows x64, Ubuntu 22.04/24.04 and macOS 15 Intel and Apple Silicon. |
+| Core/frontend | All 34 frontend tests, 63 Rust tests across the library, core and planning suites, and the production frontend build passed on the Windows development host. CI also passed the full core suite, Clippy, formatting and generated IPC checks. |
+| Desktop | Seven desktop E2E cases and four lifecycle sessions passed on each CI target, along with two desktop exit-coordination tests. Native folder selection and tray pointer interaction remain manual checks. |
 | Native tools                 | Managed Node 22/24, npm/pnpm/Yarn, Caddy and concurrent HTTP passed on all five targets; Windows also exercises PHP 8.4/8.5. Unreachable machine proxies do not redirect loopback health checks.                                                                                                                                                                                                                                                                                                                   |
 | Native transfer checks       | [41803437796](https://github.com/Sakeerin/StackCabin/actions/runs/41803437796): all 109 candidate files passed the retained manifest pin; 40 small evidence files passed 39 checksum records and match independent local assembly. Thirteen corruption/redirect/timeout/cancellation regressions passed on each code-CI target. Full public StackCabin URL verification remains pending publication.                                                                                                               |
 | Unsigned catalog handoff     | [41810673728](https://github.com/Sakeerin/StackCabin/actions/runs/41810673728): the nine-file proposal preserves all 32 signed base entries and adds twelve native records. Both small ZIP digests, eight handoff file hashes, 39 evidence checksums and the 109-file candidate inventory passed independent comparison. The proposal remains review-only; an actual unpublished URL returned HTTP 404 without creating a hosted handoff.                                                                          |
 | Catalog signature checks     | [41958236096](https://github.com/Sakeerin/StackCabin/actions/runs/41958236096): fifteen signing regressions passed on all five code targets using ephemeral keys and synthetic transfer fixtures. They cover exact-byte preservation, separate trust pins, corrupted/incomplete handoffs, wrong keys, CLI secret handling, read-only preflight and destination races. The real retained review-only handoff was rejected before any key access or output creation. No production catalog was signed.               |
-| Normal installers | All four packaging and startup jobs passed on `e1f14a9`. The downloaded Windows installer passed local SHA-256 verification. The artifacts expire on 24 December 2026. [Installer build](https://github.com/Sakeerin/StackCabin/actions/runs/50032063802) |
-| Ubuntu 24.04 | The hosted runner installed the 17 December Ubuntu 22.04 deb and launched both the installed app and the AppImage. [Package verification](https://github.com/Sakeerin/StackCabin/actions/runs/50033769836) |
-| macOS 15 disk images | Both hosted runners mounted the 17 December DMG for their architecture, copied the app into a path containing Thai characters and spaces, and launched it. [Apple Silicon](https://github.com/Sakeerin/StackCabin/actions/runs/50033769766) and [Intel](https://github.com/Sakeerin/StackCabin/actions/runs/50033770367) |
+| Normal installers | All four packaging and startup jobs passed on `41123eb`. The downloaded Windows installer passed local SHA-256 verification. The artifacts expire on 26 December 2026. [Installer build](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839) |
+| Ubuntu 24.04 | The hosted runner installed the 19 December Ubuntu 22.04 deb and launched both the installed app and the AppImage. [Package verification](https://github.com/Sakeerin/StackCabin/actions/runs/50446277341) |
+| macOS 15 disk images | Both hosted runners mounted the 19 December DMG for their architecture, copied the app into a path containing Thai characters and spaces, and launched it. [Apple Silicon](https://github.com/Sakeerin/StackCabin/actions/runs/50446277904) and [Intel](https://github.com/Sakeerin/StackCabin/actions/runs/50446277708) |
 | Reviewed Linux packages      | PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41796142648)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41796146248), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41765946994) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41765727571): all eight jobs passed on Ubuntu 22.04/24.04. The four archives retain 139 library records with exact source/license evidence; 42 source bundles cover 41 distinct Ubuntu source-package versions. |
 | Reviewed macOS packages      | The 2 November PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41382380346)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41382383140), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41382386213) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41382389092) ARM/Intel packages remain selected. Their source-built runtimes and bundled libraries measured at most 14.0.                                                                        |
 | Combined Unix stack          | [41798068081](https://github.com/Sakeerin/StackCabin/actions/runs/41798068081): the new Linux packages passed both Ubuntu versions with eleven tools, five simultaneous web projects and both database dump/restores. The unchanged macOS packages retain [41387839639](https://github.com/Sakeerin/StackCabin/actions/runs/41387839639), including native ARM/Intel and Rosetta checks and extracted release harnesses.                                                                                           |

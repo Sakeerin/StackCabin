@@ -16,8 +16,13 @@ for current-artifact discovery and checksum verification. Contributors can run
 `node .github/scripts/preview-installers.mjs` to locate the latest successful
 main-branch build with all four platform artifacts still available.
 
-The [17 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/50032063802)
-use `e1f14a9`. On the Backups page, choose a project's dated entry to restore
+The [19 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839)
+use `41123eb`. In **Runtimes**, select a project name to see its configuration.
+The **Unused** filter shows installed versions that no registered project needs
+and their combined size. Stop all projects and services before removing a tool.
+Even a stopped project keeps its selected runtimes and shared tools protected.
+
+On the Backups page, choose a project's dated entry to restore
 that copy into a new folder, or use **Restore from ZIP** for an external archive.
 Review the project, date and contents before continuing. Database restores
 require explicit trust. If the destination exists, change its name in the same
@@ -32,7 +37,7 @@ Each installer includes the 943 license and attribution files verified against
 the locked Rust archives, plus upstream notices for 40 additional crate versions.
 Choose the matching `development-installers-*` artifact for Windows x64 (NSIS),
 Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
-download with its `SHA256SUMS.txt`. GitHub retains these downloads until 24 December 2026.
+download with its `SHA256SUMS.txt`. GitHub retains these downloads until 26 December 2026.
 Signing and clean-machine certification remain release gates.
 
 The [18 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971/artifacts/17217585011)
@@ -44,8 +49,10 @@ folder after extraction. `windows-offline-verification` contains the ZIP checksu
 source, availability and preflight reports. The `windows-offline-installation-evidence` artifact
 records eleven tools, database backup/restore and preserved app data on a hosted
 Windows runner. The matching [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/50274587947/artifacts/17217190410)
-and offline bundle are available until 25 December 2026. Download the separate
-normal installer by 24 December to [verify all three archives and the installation reports](docs/VM_ACCEPTANCE.md#windows-runtime-test-kit).
+and offline bundle are available until 25 December 2026. Download the matching
+[17 December installer](https://github.com/Sakeerin/StackCabin/actions/runs/50032063802/artifacts/17105767360)
+by 24 December to [verify all three archives and the installation reports](docs/VM_ACCEPTANCE.md#windows-runtime-test-kit).
+This offline bundle predates the Unused filter and shared tool removal checks.
 
 Historical internal [Unix QA desktop packs](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
 included matching offline PHP 8.4/8.5, Node 22/24 and database runtimes for Linux,
