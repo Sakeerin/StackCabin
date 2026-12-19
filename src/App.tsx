@@ -170,6 +170,7 @@ const names: Record<string, string> = {
   postgres: "PostgreSQL",
   pnpm: "pnpm",
   yarn: "Yarn",
+  cacert: "CA certificates",
 };
 export function formatBytes(value: number | bigint): string {
   const bytes = Number(value);
@@ -676,6 +677,10 @@ export default function App() {
                   snapshot={snapshot}
                   t={t}
                   busy={busy}
+                  onProject={(id) => {
+                    setPage("projects");
+                    setSelected(id);
+                  }}
                   onInstall={(runtime, offline) =>
                     operation(
                       `${t("install")} ${names[runtime.artifact.component]} ${runtime.artifact.version}`,
@@ -1310,6 +1315,7 @@ function RuntimesPage({
   snapshot,
   t,
   busy,
+  onProject,
   onInstall,
   onRemove,
   run,
@@ -1317,6 +1323,7 @@ function RuntimesPage({
   snapshot: Snapshot;
   t: T;
   busy: boolean;
+  onProject: (id: string) => void;
   onInstall: (runtime: RuntimeInfo, offline: string | null) => void;
   onRemove: (runtime: RuntimeInfo) => void;
   run: Run;
@@ -1327,6 +1334,28 @@ function RuntimesPage({
     () => [...new Set(snapshot.runtimes.map((r) => r.artifact.component))],
     [snapshot.runtimes],
   );
+  const projects = new Map(
+    snapshot.projects.map((project) => [project.id, project]),
+  );
+  const unused = snapshot.runtimes.filter(
+    (runtime) => runtime.installed && runtime.requiredBy.length === 0,
+  );
+  const unusedBytes = unused.reduce(
+    (sum, runtime) => sum + runtime.diskBytes,
+    0,
+  );
+  const active = ({ state }: { state: ProcessState }) =>
+    state !== "stopped" && state !== "failed";
+  const mustStop =
+    snapshot.services.some(active) ||
+    snapshot.statuses.some((status) => status.processes.some(active));
+  const visible =
+    filter === "unused"
+      ? unused
+      : snapshot.runtimes.filter(
+          (runtime) =>
+            filter === "all" || runtime.artifact.component === filter,
+        );
   return (
     <>
       <PageHeading
@@ -1365,6 +1394,14 @@ function RuntimesPage({
           >
             {t("all")}
           </button>
+          <button
+            className={filter === "unused" ? "active" : ""}
+            aria-pressed={filter === "unused"}
+            onClick={() => setFilter("unused")}
+          >
+            {t("unusedRuntimes")} ·{" "}
+            {unusedBytes ? formatBytes(unusedBytes) : "0 B"}
+          </button>
           {groups.map((group) => (
             <button
               key={group}
@@ -1380,73 +1417,114 @@ function RuntimesPage({
           {t("verified")}
         </span>
       </div>
-      {snapshot.runtimes.length ? (
+      {mustStop && unused.length > 0 && (
+        <div className="inline-alert info">
+          <CircleHelp size={16} />
+          {t("stopBeforeRemove")}
+        </div>
+      )}
+      {snapshot.runtimes.length && !visible.length ? (
+        <EmptyState
+          icon={<Package />}
+          title={t("noUnused")}
+          description={t("noUnusedSub")}
+        />
+      ) : snapshot.runtimes.length ? (
         <div className="runtime-grid">
-          {snapshot.runtimes
-            .filter((r) => filter === "all" || r.artifact.component === filter)
-            .map((runtime) => (
-              <article className="runtime-card" key={runtime.artifact.id}>
-                <div className="runtime-card-header">
-                  <span
-                    className={`framework-mark ${runtime.artifact.component === "php" ? "purple" : runtime.artifact.component === "node" ? "green" : "sand"}`}
-                  >
-                    {runtime.artifact.component === "php" ? (
-                      "php"
-                    ) : runtime.artifact.component === "node" ? (
-                      "JS"
-                    ) : (
-                      <Package size={24} />
-                    )}
-                  </span>
-                  {runtime.installed ? (
-                    <span className="tag success">
-                      <Check size={12} />
-                      {t("installed")}
-                    </span>
-                  ) : (
-                    <span className="tag">{runtime.artifact.arch}</span>
-                  )}
-                </div>
-                <h2>
-                  {names[runtime.artifact.component] ||
-                    runtime.artifact.component}
-                  <span>{runtime.artifact.version}</span>
-                </h2>
-                <p>
-                  {runtime.artifact.license}
-                  <span className="separator-dot">·</span>
-                  {runtime.artifact.platform} / {runtime.artifact.arch}
-                </p>
-                <div className="runtime-meta">
-                  <span>
-                    {runtime.installed ? t("installedSize") : t("package")}
-                  </span>
-                  <strong>
-                    {formatBytes(
-                      runtime.installed
-                        ? runtime.diskBytes
-                        : runtime.artifact.size,
-                    )}
-                  </strong>
-                </div>
-                <button
-                  className={`button full ${runtime.installed ? "secondary" : "primary"}`}
-                  disabled={busy}
-                  onClick={() =>
-                    runtime.installed
-                      ? onRemove(runtime)
-                      : onInstall(runtime, offline)
-                  }
+          {visible.map((runtime) => (
+            <article
+              className="runtime-card"
+              key={runtime.artifact.id}
+              data-runtime-id={runtime.artifact.id}
+            >
+              <div className="runtime-card-header">
+                <span
+                  className={`framework-mark ${runtime.artifact.component === "php" ? "purple" : runtime.artifact.component === "node" ? "green" : "sand"}`}
                 >
-                  {runtime.installed ? (
-                    <Trash2 size={15} />
+                  {runtime.artifact.component === "php" ? (
+                    "php"
+                  ) : runtime.artifact.component === "node" ? (
+                    "JS"
                   ) : (
-                    <Download size={15} />
+                    <Package size={24} />
                   )}
-                  {runtime.installed ? t("remove") : t("install")}
-                </button>
-              </article>
-            ))}
+                </span>
+                {runtime.installed ? (
+                  <span className="tag success">
+                    <Check size={12} />
+                    {t("installed")}
+                  </span>
+                ) : (
+                  <span className="tag">{runtime.artifact.arch}</span>
+                )}
+              </div>
+              <h2>
+                {names[runtime.artifact.component] ||
+                  runtime.artifact.component}
+                <span>{runtime.artifact.version}</span>
+              </h2>
+              <p>
+                {runtime.artifact.license}
+                <span className="separator-dot">·</span>
+                {runtime.artifact.platform} / {runtime.artifact.arch}
+              </p>
+              <div className="runtime-meta">
+                <span>
+                  {runtime.installed ? t("installedSize") : t("package")}
+                </span>
+                <strong>
+                  {formatBytes(
+                    runtime.installed
+                      ? runtime.diskBytes
+                      : runtime.artifact.size,
+                  )}
+                </strong>
+              </div>
+              {runtime.requiredBy.length > 0 && (
+                <div className="runtime-projects">
+                  <span>
+                    {t("requiredBy")} ({runtime.requiredBy.length})
+                  </span>
+                  {runtime.requiredBy.map((id) => {
+                    const project = projects.get(id);
+                    return (
+                      project && (
+                        <button
+                          className="text-button"
+                          key={id}
+                          title={project.path}
+                          onClick={() => onProject(id)}
+                        >
+                          <span>{project.spec.name}</span>
+                          <ArrowUpRight size={13} />
+                        </button>
+                      )
+                    );
+                  })}
+                </div>
+              )}
+              <button
+                className={`button full ${runtime.installed ? "secondary" : "primary"}`}
+                disabled={
+                  busy ||
+                  (runtime.installed &&
+                    (mustStop || runtime.requiredBy.length > 0))
+                }
+                onClick={() =>
+                  runtime.installed
+                    ? onRemove(runtime)
+                    : onInstall(runtime, offline)
+                }
+              >
+                {runtime.installed ? (
+                  <Trash2 size={15} />
+                ) : (
+                  <Download size={15} />
+                )}
+                {runtime.installed ? t("remove") : t("install")}
+              </button>
+            </article>
+          ))}
         </div>
       ) : (
         <EmptyState

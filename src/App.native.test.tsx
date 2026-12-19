@@ -40,6 +40,7 @@ vi.mock("./lib/api", async (original) => ({
     saveProject: vi.fn(),
     prepare: vi.fn(),
     install: vi.fn(),
+    remove: vi.fn(),
     logs: vi.fn().mockResolvedValue([]),
     queryDatabase: vi.fn(),
     start: vi.fn(),
@@ -89,10 +90,120 @@ function catalogRuntime(component: string, version: string): RuntimeInfo {
       size: 1,
     },
     installed: false,
+    requiredBy: [],
     path: null,
     diskBytes: 0,
   };
 }
+
+it("shows which projects need a runtime and removes only an unused installed version", async () => {
+  const project = databaseProject("ร้านค้า");
+  const pinned = {
+    ...catalogRuntime("node", "24.1.0"),
+    installed: true,
+    requiredBy: [project.id],
+    diskBytes: 4096,
+  };
+  const unused = {
+    ...catalogRuntime("node", "22.1.0"),
+    installed: true,
+    diskBytes: 2048,
+  };
+  const missing = {
+    ...catalogRuntime("caddy", "2.0.0"),
+    requiredBy: [project.id],
+  };
+  const state = {
+    ...emptySnapshot,
+    projects: [project],
+    runtimes: [pinned, unused, missing],
+  };
+  vi.mocked(api.snapshot).mockResolvedValue(state);
+  vi.mocked(api.remove).mockImplementationOnce(async () => {
+    vi.mocked(api.snapshot).mockResolvedValue({
+      ...state,
+      runtimes: [pinned, missing],
+    });
+  });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Runtimes" }));
+  const card = (version: string) =>
+    within(screen.getByText(version).closest("article")!);
+  const remove = card("24.1.0").getByRole("button", { name: "Remove" });
+  expect(remove).toBeDisabled();
+  fireEvent.click(remove);
+  expect(api.remove).not.toHaveBeenCalled();
+  expect(card("2.0.0").getByRole("button", { name: "Install" })).toBeEnabled();
+  fireEvent.click(card("24.1.0").getByRole("button", { name: "ร้านค้า" }));
+  expect(
+    await screen.findByRole("heading", { name: "ร้านค้า" }),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Runtimes" }));
+  fireEvent.click(screen.getByRole("button", { name: "Unused · 2.0 KB" }));
+  expect(screen.queryByText("24.1.0")).not.toBeInTheDocument();
+  expect(screen.queryByText("2.0.0")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  expect(
+    await screen.findByText("No unused installations"),
+  ).toBeInTheDocument();
+  expect(api.remove).toHaveBeenCalledExactlyOnceWith(unused.artifact.id);
+});
+
+it.each(["service", "project"])(
+  "blocks removal while a %s is active but allows installation",
+  async (kind) => {
+    const state = {
+      ...emptySnapshot,
+      runtimes: [
+        {
+          ...catalogRuntime("node", "22.1.0"),
+          installed: true,
+          diskBytes: 512,
+        },
+        catalogRuntime("node", "24.1.0"),
+      ],
+      services:
+        kind === "service"
+          ? [
+              {
+                id: "postgres",
+                name: "PostgreSQL",
+                state: "running" as const,
+                installed: true,
+                detail: "",
+                port: 5433,
+              },
+            ]
+          : [],
+      statuses:
+        kind === "project"
+          ? [
+              {
+                projectId: "site",
+                url: null,
+                fallbackUrl: null,
+                processes: (["failed", "starting"] as const).map((state) => ({
+                  name: state,
+                  state,
+                  pid: null,
+                  url: null,
+                  port: null,
+                  error: null,
+                })),
+              },
+            ]
+          : [],
+    };
+    vi.mocked(api.snapshot).mockResolvedValue(state);
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Runtimes" }));
+    expect(
+      await screen.findByText(/Stop all projects and services/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Install" })).toBeEnabled();
+  },
+);
 
 it("restores the selected backup to a new folder and clears the source on a fresh restore", async () => {
   const first = {

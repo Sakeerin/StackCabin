@@ -6,6 +6,121 @@ fn core(temp: &TempDir) -> AppCore {
     AppCore::new(temp.path().join("app-data"), Arc::new(|_| {})).unwrap()
 }
 
+#[tokio::test]
+async fn stopped_projects_protect_only_their_selected_versions_and_shared_tools() {
+    let temp = TempDir::new().unwrap();
+    let core = core(&temp);
+    let shop = core
+        .create(temp.path(), "ร้านค้า", Preset::Node, false)
+        .unwrap();
+    let blog = core
+        .create(temp.path(), "blog", Preset::Static, false)
+        .unwrap();
+    let state = core.snapshot().await.unwrap();
+    let find = |component: &str, prefix: &str| {
+        state
+            .runtimes
+            .iter()
+            .find(|r| r.artifact.component == component && r.artifact.version.starts_with(prefix))
+            .unwrap()
+    };
+    let pinned = find("node", "24.");
+    let unused = find("node", "22.");
+    let caddy = find("caddy", "");
+    assert_eq!(pinned.required_by, std::slice::from_ref(&shop.id));
+    assert!(unused.required_by.is_empty());
+    assert_eq!(caddy.required_by, [blog.id.clone(), shop.id.clone()]);
+    for item in [pinned, unused, caddy] {
+        let path = core.store.root.join("runtimes").join(&item.artifact.id);
+        std::fs::create_dir_all(&path).unwrap();
+        let marker = path.join("fixture");
+        std::fs::write(&marker, b"test").unwrap();
+        let result = core.runtimes.remove(&item.artifact.id, &state.projects);
+        if item.required_by.is_empty() {
+            result.unwrap();
+            assert!(!path.exists());
+        } else {
+            assert!(result.unwrap_err().to_string().contains("referenced"));
+            assert!(marker.exists());
+        }
+    }
+    core.store.forget(&shop.id).unwrap();
+    let remaining = core.snapshot().await.unwrap();
+    core.runtimes
+        .remove(&pinned.artifact.id, &remaining.projects)
+        .unwrap();
+    assert!(core
+        .runtimes
+        .remove(&caddy.artifact.id, &remaining.projects)
+        .is_err());
+    assert!(Path::new(&shop.path).join("server.mjs").exists());
+}
+
+#[tokio::test]
+async fn runtime_references_follow_lockfiles_processes_and_database_bindings() {
+    let temp = TempDir::new().unwrap();
+    let core = core(&temp);
+    let root = temp.path().join("direct entry");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::write(root.join("package.json"), r#"{"main":"app.js"}"#).unwrap();
+    std::fs::write(root.join("pnpm-lock.yaml"), "").unwrap();
+    let mut project = core
+        .import(&root, project::detect(&root).unwrap(), false)
+        .unwrap();
+    for manager in ["pnpm", "yarn"] {
+        if manager == "yarn" {
+            project.spec.processes[0].tool = "yarn".into();
+            core.store.save_project(&project).unwrap();
+        }
+        let state = core.snapshot().await.unwrap();
+        for tool in ["pnpm", "yarn"] {
+            let runtime = state
+                .runtimes
+                .iter()
+                .find(|r| r.artifact.component == tool)
+                .unwrap();
+            assert_eq!(runtime.required_by.contains(&project.id), tool == manager);
+            if tool == manager {
+                assert!(core
+                    .runtimes
+                    .remove(&runtime.artifact.id, &state.projects)
+                    .is_err());
+            }
+        }
+    }
+    // Model bindings without provisioning real database services on the test host.
+    let mut manager =
+        stackcabin_core::runtime::RuntimeManager::new(core.store.root.clone(), Arc::new(|_| {}));
+    let template = manager.list()[0].artifact.clone();
+    manager.catalog.artifacts = ["mariadb", "postgres", "composer", "cacert"]
+        .into_iter()
+        .map(|id| RuntimeArtifact {
+            component: id.into(),
+            id: id.into(),
+            ..template.clone()
+        })
+        .collect();
+    project.spec = project::default_spec("app", Preset::Php);
+    for engine in [
+        DatabaseEngine::Mariadb,
+        DatabaseEngine::Postgres,
+        DatabaseEngine::Sqlite,
+    ] {
+        let bound = stackcabin_core::database::engine_id(&engine);
+        project.spec.database = Some(DatabaseBinding {
+            engine,
+            name: "data".into(),
+            username: "owner".into(),
+            port: 0,
+        });
+        for id in ["mariadb", "postgres", "composer", "cacert"] {
+            let protected = id == bound || matches!(id, "composer" | "cacert");
+            let result = manager.remove(id, std::slice::from_ref(&project));
+            assert_eq!(result.is_err(), protected, "{bound} / {id}: {result:?}");
+        }
+    }
+}
+
 #[test]
 fn new_laravel_persists_the_reviewed_runtime_versions_without_running_setup() {
     let temp = TempDir::new().unwrap();

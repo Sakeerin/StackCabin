@@ -82,11 +82,12 @@ impl AppCore {
         })
     }
     pub async fn snapshot(&self) -> Result<Snapshot> {
+        let projects = self.store.projects()?;
         Ok(Snapshot {
             qa_mode: cfg!(feature = "qa"),
-            projects: self.store.projects()?,
+            runtimes: self.runtimes.list_for_projects(&projects),
+            projects,
             statuses: self.supervisor.statuses().await,
-            runtimes: self.runtimes.list(),
             services: self.databases.list().await,
             backups: self.backups.list()?,
             settings: self.store.settings()?,
@@ -98,13 +99,10 @@ impl AppCore {
     }
     fn pin(&self, spec: &mut ProjectSpec) {
         for selection in &mut spec.runtimes {
-            if let Some(artifact) = self.runtimes.catalog.artifacts.iter().find(|a| {
-                a.platform == runtime::PLATFORM
-                    && a.arch == runtime::ARCH
-                    && a.component == selection.component
-                    && (a.version == selection.version
-                        || a.version.starts_with(&format!("{}.", selection.version)))
-            }) {
+            if selection.version.is_empty() {
+                continue;
+            }
+            if let Some(artifact) = self.runtimes.selected_artifact(selection) {
                 selection.version = artifact.version.clone();
             }
         }
@@ -136,7 +134,6 @@ impl AppCore {
         );
         self.pin(&mut spec);
         let commands = planning::commands(&spec, path.as_deref());
-        let mut selections = spec.runtimes.clone();
         let tools: Vec<_> = spec
             .processes
             .iter()
@@ -158,51 +155,14 @@ impl AppCore {
             ),
         ] {
             anyhow::ensure!(
-                !needed || selections.iter().any(|s| s.component == component),
+                !needed || spec.runtimes.iter().any(|s| s.component == component),
                 "Select a {component} runtime before preparing this project"
             );
         }
-        selections.push(RuntimeSelection {
-            component: "caddy".into(),
-            version: String::new(),
-        });
-        if spec.runtimes.iter().any(|r| r.component == "php") {
-            for component in ["composer", "cacert"] {
-                selections.push(RuntimeSelection {
-                    component: component.into(),
-                    version: String::new(),
-                });
-            }
-        }
-        for tool in tools {
-            if ["pnpm", "yarn"].contains(&tool) {
-                selections.push(RuntimeSelection {
-                    component: tool.into(),
-                    version: String::new(),
-                });
-            }
-        }
-        if let Some(binding) = &spec.database {
-            if !matches!(binding.engine, DatabaseEngine::Sqlite) {
-                selections.push(RuntimeSelection {
-                    component: database::engine_id(&binding.engine).into(),
-                    version: String::new(),
-                });
-            }
-        }
-        let mut seen = std::collections::HashSet::new();
-        let requirements = selections
+        let requirements = planning::runtime_selections(&spec, &commands)
             .into_iter()
-            .filter(|s| seen.insert(s.component.clone()))
             .map(|selection| {
-                let artifact = self.runtimes.catalog.artifacts.iter().find(|a| {
-                    a.platform == runtime::PLATFORM
-                        && a.arch == runtime::ARCH
-                        && a.component == selection.component
-                        && (selection.version.is_empty()
-                            || a.version == selection.version
-                            || a.version.starts_with(&format!("{}.", selection.version)))
-                });
+                let artifact = self.runtimes.selected_artifact(&selection);
                 RuntimeRequirement {
                     component: selection.component,
                     version: artifact.map_or(selection.version, |a| a.version.clone()),

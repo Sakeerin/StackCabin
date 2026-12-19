@@ -27,7 +27,7 @@ export type ProjectStatus = { projectId: string, processes: Array<ProcessInfo>, 
 
 export type RuntimeArtifact = { id: string, component: string, version: string, platform: string, arch: string, url: string, sha256: string, archive: string, stripComponents: number, executables: { [key in string]?: string }, license: string, sourceUrl: string, size: number, };
 
-export type RuntimeInfo = { artifact: RuntimeArtifact, installed: boolean, path: string | null, diskBytes: number, };
+export type RuntimeInfo = { artifact: RuntimeArtifact, installed: boolean, requiredBy: Array<string>, path: string | null, diskBytes: number, };
 
 export type Settings = { language: string, theme: string, closeToTray: boolean, proxyPort: number, };
 

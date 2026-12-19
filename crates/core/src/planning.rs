@@ -3,6 +3,44 @@ use std::path::Path;
 
 pub const LARAVEL_DESTINATION: &str = "${LARAVEL_DESTINATION}";
 
+/// The setup review and removal guard must agree about shared tools, even
+/// when the project is stopped or its language version is unavailable.
+pub(crate) fn runtime_selections(
+    spec: &ProjectSpec,
+    commands: &[PreparationCommand],
+) -> Vec<RuntimeSelection> {
+    let mut selections = spec.runtimes.clone();
+    let mut shared = |component: &str| {
+        if !selections.iter().any(|s| s.component == component) {
+            selections.push(RuntimeSelection {
+                component: component.into(),
+                version: String::new(),
+            });
+        }
+    };
+    shared("caddy");
+    if spec.runtimes.iter().any(|r| r.component == "php") {
+        shared("composer");
+        shared("cacert");
+    }
+    for tool in spec
+        .processes
+        .iter()
+        .map(|p| p.tool.as_str())
+        .chain(commands.iter().map(|c| c.tool.as_str()))
+    {
+        if matches!(tool, "pnpm" | "yarn") {
+            shared(tool);
+        }
+    }
+    if let Some(binding) = &spec.database {
+        if !matches!(binding.engine, DatabaseEngine::Sqlite) {
+            shared(crate::database::engine_id(&binding.engine));
+        }
+    }
+    selections
+}
+
 pub fn laravel_arguments(destination: &str) -> Vec<String> {
     [
         "create-project",

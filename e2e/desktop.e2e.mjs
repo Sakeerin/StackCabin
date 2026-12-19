@@ -364,6 +364,62 @@ describe("StackCabin native desktop", () => {
       await invoke("project_forget", { id: project.id });
     }
   });
+
+  it("protects a stopped project's Node version and removes it after the last reference is gone", async function () {
+    this.timeout(180000);
+    const project = await invoke("project_create", {
+      parent: process.env.STACKCABIN_E2E_PROJECTS,
+      name: "runtime-review",
+      preset: "node",
+      trusted: false,
+    });
+    const state = await invoke("snapshot");
+    const node = state.runtimes.find(
+      (r) =>
+        r.artifact.component === "node" && r.requiredBy.includes(project.id),
+    );
+    assert.ok(node);
+    assert.deepEqual(node.requiredBy, [project.id]);
+    const id = node.artifact.id;
+    if (!node.installed) {
+      await invokeLong("runtime_install", {
+        id,
+        operationId: randomUUID(),
+        offlineFolder: process.env.STACKCABIN_E2E_OFFLINE ?? null,
+      });
+    }
+    await $("nav button:nth-child(3)").click();
+    const card = `article[data-runtime-id="${id}"]`;
+    await browser.waitUntil(async () => {
+      const text = await $(card).getText();
+      return text.includes("runtime-review") && text.includes("Remove");
+    });
+    assert.equal(await $(card + " button.full").isEnabled(), false);
+    const rejection = await browser.tauri.execute(async (tauri, id) => {
+      try {
+        await tauri.core.invoke("runtime_remove", { id });
+        return "";
+      } catch (error) {
+        return String(error);
+      }
+    }, id);
+    assert.match(rejection, /referenced by a project/);
+    await invoke("project_forget", { id: project.id });
+    await $(card + " button.full").waitForEnabled();
+    await $(".filter-bar button[aria-pressed]").click();
+    await $(card + " button.full").click();
+    await browser.waitUntil(
+      async () =>
+        !(await invoke("snapshot")).runtimes.find((r) => r.artifact.id === id)
+          .installed,
+    );
+    await $(card).waitForExist({ reverse: true });
+    assert.match(
+      await readFile(path.join(project.path, "server.mjs"), "utf8"),
+      /ready to build/,
+    );
+    await $("nav button:nth-child(1)").click();
+  });
 });
 
 if (process.env.STACKCABIN_E2E_QA === "1" && process.env.STACKCABIN_E2E_OFFLINE)

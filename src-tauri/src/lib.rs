@@ -108,17 +108,21 @@ async fn runtime_install(
 #[tauri::command]
 async fn runtime_remove(core: Core<'_>, id: String) -> Result<(), String> {
     let _activity = core.activity().map_err(message)?;
-    if core.supervisor.service_state("caddy").await == ProcessState::Running
-        || !core.supervisor.statuses().await.iter().all(|s| {
-            s.processes
-                .iter()
-                .all(|p| matches!(p.state, ProcessState::Stopped | ProcessState::Failed))
-        })
-    {
+    if !matches!(
+        core.supervisor.service_state("caddy").await,
+        ProcessState::Stopped | ProcessState::Failed
+    ) || !core.supervisor.statuses().await.iter().all(|s| {
+        s.processes
+            .iter()
+            .all(|p| matches!(p.state, ProcessState::Stopped | ProcessState::Failed))
+    }) {
         return Err("Stop all projects and services before removing runtimes".into());
     }
     for service in ["mariadb", "postgres"] {
-        if core.supervisor.service_state(service).await == ProcessState::Running {
+        if !matches!(
+            core.supervisor.service_state(service).await,
+            ProcessState::Stopped | ProcessState::Failed
+        ) {
             return Err("Stop database services before removing runtimes".into());
         }
     }

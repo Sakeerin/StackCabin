@@ -159,6 +159,7 @@ pub struct RuntimeArtifact {
 pub struct RuntimeInfo {
     pub artifact: RuntimeArtifact,
     pub installed: bool,
+    pub required_by: Vec<String>,
     pub path: Option<String>,
     #[ts(type = "number")]
     pub disk_bytes: u64,

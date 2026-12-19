@@ -257,6 +257,47 @@ impl RuntimeManager {
     pub fn is_installed(&self, artifact: &RuntimeArtifact) -> bool {
         self.receipt_valid(artifact, &self.root.join("runtimes").join(&artifact.id))
     }
+    pub(crate) fn selected_artifact(
+        &self,
+        selection: &RuntimeSelection,
+    ) -> Option<&RuntimeArtifact> {
+        let prefix = format!("{}.", selection.version);
+        self.catalog.artifacts.iter().find(|a| {
+            a.platform == PLATFORM
+                && a.arch == ARCH
+                && a.component == selection.component
+                && (selection.version.is_empty()
+                    || a.version == selection.version
+                    || a.version.starts_with(&prefix))
+        })
+    }
+    pub(crate) fn list_for_projects(&self, projects: &[Project]) -> Vec<RuntimeInfo> {
+        let mut runtimes = self.list();
+        for project in projects {
+            let spec = &project.spec;
+            // Direct Node entry points and build-only Laravel projects can select
+            // a package manager solely via a lockfile. Avoid polling other folders.
+            let commands = if spec.runtimes.iter().any(|r| r.component == "node")
+                && !spec
+                    .processes
+                    .iter()
+                    .any(|p| matches!(p.tool.as_str(), "npm" | "pnpm" | "yarn"))
+            {
+                crate::planning::commands(spec, Some(Path::new(&project.path)))
+            } else {
+                Vec::new()
+            };
+            for selection in crate::planning::runtime_selections(spec, &commands) {
+                let Some(artifact) = self.selected_artifact(&selection) else {
+                    continue;
+                };
+                if let Some(runtime) = runtimes.iter_mut().find(|r| r.artifact.id == artifact.id) {
+                    runtime.required_by.push(project.id.clone());
+                }
+            }
+        }
+        runtimes
+    }
     pub fn list(&self) -> Vec<RuntimeInfo> {
         self.catalog
             .artifacts
@@ -286,6 +327,7 @@ impl RuntimeManager {
                 RuntimeInfo {
                     artifact: a.clone(),
                     installed,
+                    required_by: Vec::new(),
                     path: installed.then(|| path.to_string_lossy().into()),
                     disk_bytes,
                 }
@@ -551,22 +593,21 @@ impl RuntimeManager {
     }
     pub fn remove(&self, id: &str, projects: &[Project]) -> Result<()> {
         let _activity = self.operations.enter()?;
-        let artifact = self
-            .catalog
-            .artifacts
-            .iter()
-            .find(|a| a.id == id && a.platform == PLATFORM && a.arch == ARCH)
+        let _guard = self
+            .install_lock
+            .try_lock()
+            .context("Another runtime operation is in progress")?;
+        let runtime = self
+            .list_for_projects(projects)
+            .into_iter()
+            .find(|r| r.artifact.id == id)
             .context("Runtime not found")?;
         anyhow::ensure!(
-            !projects.iter().any(|p| p
-                .spec
-                .runtimes
-                .iter()
-                .any(|r| r.component == artifact.component && r.version == artifact.version)),
+            runtime.required_by.is_empty(),
             "This runtime is referenced by a project"
         );
         let root = self.root.join("runtimes").canonicalize()?;
-        let path = root.join(&artifact.id);
+        let path = root.join(&runtime.artifact.id);
         if path.exists() {
             anyhow::ensure!(
                 path.canonicalize()?.starts_with(&root),
