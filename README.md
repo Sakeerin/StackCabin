@@ -40,19 +40,20 @@ Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
 download with its `SHA256SUMS.txt`. GitHub retains these downloads until 26 December 2026.
 Signing and clean-machine certification remain release gates.
 
-The [18 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971/artifacts/17217585011)
-contains the 17 December Windows preview (`e1f14a9`), including ZIP inspection
-and the trust prompt for database restores. A hosted runner installed it
-and reopened ten existing projects and five databases. [Offline verification](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971)
-Download `development-offline-windows-x64` and use its `offline-windows-x64/`
-folder after extraction. `windows-offline-verification` contains the ZIP checksum,
-source, availability and preflight reports. The `windows-offline-installation-evidence` artifact
-records eleven tools, database backup/restore and preserved app data on a hosted
-Windows runner. The matching [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/50274587947/artifacts/17217190410)
-and offline bundle are available until 25 December 2026. Download the matching
-[17 December installer](https://github.com/Sakeerin/StackCabin/actions/runs/50032063802/artifacts/17105767360)
-by 24 December to [verify all three archives and the installation reports](docs/VM_ACCEPTANCE.md#windows-runtime-test-kit).
-This offline bundle predates the Unused filter and shared tool removal checks.
+The [21 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420531990)
+contains the 19 December Windows preview (`41123eb`), including the Unused
+filter and protection against removing tools shared by projects. Extract the ZIP
+and open `offline-windows-x64/Install.cmd`. A [hosted Windows installation](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723)
+verified eleven tools, tested MariaDB and PostgreSQL backup and restore, and
+reopened ten projects and five databases. The runner already had Visual C++
+and WebView2 installed.
+
+For [VM testing](docs/VM_ACCEPTANCE.md#windows-runtime-test-kit), save the
+[matching installer](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839/artifacts/17292542961)
+by 26 December 2026. The offline bundle, [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/50760578178/artifacts/17421021211),
+[build report](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420217651)
+and [installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17421480040)
+are available until 28 December 2026.
 
 Historical internal [Unix QA desktop packs](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
 included matching offline PHP 8.4/8.5, Node 22/24 and database runtimes for Linux,

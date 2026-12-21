@@ -20,7 +20,7 @@
 หากต้องติดตั้งหรืออัปเดตส่วนนี้ Windows อาจขอสิทธิ์ผู้ดูแลระบบ ส่วน WebView2
 จะดาวน์โหลดเมื่อเครื่องยังไม่มี
 
-สำหรับการติดตั้งออฟไลน์ ให้แตก [ZIP ชุดออฟไลน์วันที่ 18 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971/artifacts/17217585011)
+สำหรับการติดตั้งออฟไลน์ ให้แตก [ZIP ชุดออฟไลน์วันที่ 21 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420531990)
 แล้วคัดลอกโฟลเดอร์ `offline-windows-x64` ทั้งโฟลเดอร์ไปยังเครื่องปลายทาง
 เปิด PowerShell ในโฟลเดอร์นั้นและตรวจไฟล์ก่อนติดตั้งด้วยคำสั่ง
 
@@ -45,32 +45,45 @@ Windows อาจขอสิทธิ์ผู้ดูแลระบบสำ
 เป็นไฟล์สุดท้ายเมื่อสำเร็จเท่านั้น บันทึกความครบถ้วนนี้ครอบคลุม catalog และ runtime
 ส่วนการตรวจตัวติดตั้ง Windows กับ prerequisites ใช้ manifest ของชุดเต็มอีกชั้นหนึ่ง
 
-ชุดออฟไลน์วันที่ 18 ธันวาคม 2026 ใช้ตัวติดตั้งจาก commit `e1f14a9`
-และเก็บถึงวันที่ 25 ธันวาคมใน [run 50274588971](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971)
-ผ่านการติดตั้งจริง ตรวจ runtime 11 รายการ สำรอง/กู้คืนฐานข้อมูล และเปิดข้อมูลเดิม
-บน GitHub runner แล้ว ผลทดสอบอยู่ใน `windows-offline-installation-evidence`
+ชุดออฟไลน์วันที่ 21 ธันวาคม 2026 ใช้ตัวติดตั้งจาก commit `41123eb`
+และเก็บถึงวันที่ 28 ธันวาคมใน [run 50760579723](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723)
+บนเครื่องทดสอบของ GitHub ชุดนี้ผ่านการติดตั้งและตรวจเครื่องมือ 11 รายการ
+สำรองและกู้คืน MariaDB กับ PostgreSQL และเปิดข้อมูลเดิมได้ครบ 10 โปรเจกต์และ 5 ฐานข้อมูล
+เครื่องทดสอบมี Visual C++ และ WebView2 อยู่แล้ว
 ส่วนการรับรองเครื่องสะอาดยังต้องทดสอบตาม [คู่มือ VM](VM_ACCEPTANCE.md)
 
 สำหรับทดสอบ Windows 10/11 บน VM ให้ใช้
-[เครื่องมือทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/50274587947/artifacts/17217190410)
-คู่กับ [ตัวติดตั้ง Windows](https://github.com/Sakeerin/StackCabin/actions/runs/50032063802/artifacts/17105767360)
-และ [ชุดออฟไลน์](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971/artifacts/17217585011)
-ทั้งสามไฟล์ใช้โค้ดแอปจาก commit `e1f14a9` ตัวติดตั้งดาวน์โหลดได้ถึงวันที่ 24 ธันวาคม 2026
-ส่วนเครื่องมือทดสอบและชุดออฟไลน์ดาวน์โหลดได้ถึงวันที่ 25 ธันวาคม 2026
-เก็บ ZIP ต้นฉบับทั้งสามไว้ในโฟลเดอร์เดียวกัน ตั้งชื่อไฟล์ตามรายการด้านล่าง
+[เครื่องมือทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/50760578178/artifacts/17421021211)
+คู่กับ [ตัวติดตั้ง Windows](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839/artifacts/17292542961)
+และ [ชุดออฟไลน์](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420531990)
+ทั้งสามไฟล์ใช้โค้ดแอปจาก commit `41123eb` ตัวติดตั้งดาวน์โหลดได้ถึงวันที่ 26 ธันวาคม 2026
+ส่วนเครื่องมือทดสอบและชุดออฟไลน์ดาวน์โหลดได้ถึงวันที่ 28 ธันวาคม 2026
+
+หากเครื่องเตรียมชุดมี Python 3.11 ขึ้นไปและเข้าสู่ระบบ GitHub CLI แล้ว
+ให้รันคำสั่งนี้จากโฟลเดอร์ซอร์สก่อนตัวติดตั้งหมดอายุ
+
+```powershell
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261221 --fetch 50760578178 50760579723
+```
+
+คำสั่งนี้ใช้รหัสงานสร้างเครื่องมือ VM ตามด้วยรหัสงานสร้างชุดออฟไลน์
+เลือกตัวติดตั้งที่ตรงกัน ตรวจ ZIP ทั้งสามกับค่า SHA-256 จาก GitHub แล้วสร้าง `SHA256SUMS.txt`
+หากดาวน์โหลดขาด ให้รันซ้ำเพื่อใช้ไฟล์ที่โหลดครบแล้ว หากไฟล์เดิมไม่ตรง ให้เลือกโฟลเดอร์ใหม่
+
+หากดาวน์โหลดเอง ให้เก็บ ZIP ต้นฉบับทั้งสามไว้ในโฟลเดอร์เดียวกัน ตั้งชื่อไฟล์ตามรายการด้านล่าง
 และบันทึกรายการนี้เป็น `SHA256SUMS.txt` ในโฟลเดอร์นั้น
 
 ```text
-0a82126e989150fc20199c34a54b5883a415a7e44d11c7845361e03b5a5bdd41  windows-installer.zip
-918d5fec61147825658ffad4c365a819ebe1613e9b31d5d71be4a3be8489ea9e  windows-offline.zip
-3f684a57e30a55dab07d8cc8fc6d1b1c72c4229bc2f487241f9a9aa473394c5c  windows-vm-acceptance.zip
+de42ef196fd9aba8c2c798252e82820a759681f86574c17acd18af040c3fcb6c  windows-installer.zip
+1f7ccb948f2005075204e968b205a240a07b5c68c9ad82ffa17999aff2532edd  windows-offline.zip
+34a527ad669c8dcaf941aae9f7332ccb1c0982a3ff225e9c2c311bf61c13564b  windows-vm-acceptance.zip
 ```
 
 จากโฟลเดอร์ซอร์สของ StackCabin บนเครื่องเตรียมชุดทดสอบที่มี Python 3.11 ขึ้นไป
-ให้รันคำสั่งนี้ก่อนแตก ZIP ตัวอย่างใช้โฟลเดอร์ของชุดวันที่ 18 ธันวาคม
+ให้รันคำสั่งนี้ก่อนแตก ZIP ตัวอย่างใช้โฟลเดอร์ของชุดวันที่ 21 ธันวาคม
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261218
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261221
 ```
 
 คำสั่งนี้อ่าน ZIP โดยตรง ตรวจว่า manifest ของชุดออฟไลน์ตรงกับรายงานที่ได้ตอนสร้างชุด
@@ -78,13 +91,13 @@ python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-2026121
 เมื่อผ่าน คำสั่งจะแสดง run ID และ commit ของตัวติดตั้งที่จับคู่ได้ ให้บันทึกสองค่านี้ไว้กับผลทดสอบบน VM
 
 หากต้องการตรวจด้วยว่ารายงานจาก GitHub ตรงกับไฟล์ที่เก็บไว้ ให้แตก
-[รายงานการสร้างชุด](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971/artifacts/17215479746)
-ไว้ใน `artifacts/offline-windows-50274588971/verification/` และ
-[ผลการติดตั้ง](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971/artifacts/17216793013)
-ไว้ใน `artifacts/offline-windows-50274588971/installation/` แล้วรัน
+[รายงานการสร้างชุด](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420217651)
+ไว้ใน `artifacts/offline-windows-50760579723/verification/` และ
+[ผลการติดตั้ง](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17421480040)
+ไว้ใน `artifacts/offline-windows-50760579723/installation/` แล้วรัน
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261218 --evidence artifacts/offline-windows-50274588971
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261221 --evidence artifacts/offline-windows-50760579723
 ```
 
 คำสั่งนี้เทียบ ZIP กับรายงานการสร้าง ตรวจไฟล์ catalog และจำนวน runtime ที่ติดตั้ง

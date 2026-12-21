@@ -4,10 +4,13 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 
-verify = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "verify-windows-vm-kit.py"))["verify"]
+script = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "verify-windows-vm-kit.py"))
+verify = script["verify"]
+fetch = script["fetch_kit"]
 
 
 def digest(data):
@@ -101,6 +104,102 @@ class WindowsKitTests(unittest.TestCase):
                 path = root / "reports" / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(json.dumps(content), encoding="utf-8-sig")
+
+    def github_fixture(self, root, **changes):
+        self.prepare(root, evidence=True, **changes)
+        api = {}
+        repo = {"full_name": "Sakeerin/StackCabin"}
+        for run, workflow, name, filename in [
+            (101, "windows-acceptance-tool", "windows-vm-acceptance", "windows-vm-acceptance.zip"),
+            (102, "windows-offline-bundle", "development-offline-windows-x64", "windows-offline.zip"),
+            (123, "preview-installers", "development-installers-windows-latest", "windows-installer.zip"),
+        ]:
+            data = (root / filename).read_bytes()
+            api[f"runs/{run}"] = {
+                "id": run, "path": f".github/workflows/{workflow}.yml", "event": "workflow_dispatch",
+                "head_branch": "main", "repository": repo, "head_repository": repo,
+                "status": "completed", "conclusion": "success",
+            }
+            api[f"runs/{run}/artifacts?per_page=100"] = {"artifacts": [{
+                "id": run + 1000, "name": name, "size_in_bytes": len(data),
+                "digest": "sha256:" + digest(data), "expired": False,
+            }]}
+            api[f"artifacts/{run + 1000}/zip"] = data
+        return api
+
+    @staticmethod
+    def mock_github(api):
+        def github(endpoint, output=None):
+            if output is None:
+                return api[endpoint]
+            output.write(api[endpoint])
+        return patch.dict(fetch.__globals__, github=github)
+
+    def test_fetch_selects_installer_and_reuses_verified_archives(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "VM ทดสอบ"
+            api = self.github_fixture(root)
+            with self.mock_github(api):
+                expected = ("123", "a" * 40)
+                self.assertEqual(fetch(destination, "101", "102", root / "reports"), expected)
+                self.assertEqual(verify(destination), expected)
+                for key in list(api):
+                    if key.startswith("artifacts/"):
+                        del api[key]
+                self.assertEqual(fetch(destination, "101", "102"), expected)
+                existing = destination / "windows-installer.zip"
+                existing.write_bytes(b"preserve")
+                with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                    fetch(destination, "101", "102")
+                self.assertEqual(existing.read_bytes(), b"preserve")
+
+    def test_fetch_requires_expected_producer_and_available_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "output"
+            api = self.github_fixture(root)
+            with self.mock_github(api):
+                with self.assertRaisesRegex(ValueError, "numeric"):
+                    fetch(destination, "../101", "102")
+                for change in [{"head_branch": "other"}, {"path": ".github/workflows/ci.yml"},
+                               {"head_repository": {"full_name": "other/StackCabin"}}, {"conclusion": "failure"}]:
+                    with patch.dict(api["runs/102"], change), self.assertRaisesRegex(ValueError, "successful"):
+                        fetch(destination, "101", "102")
+                item = api["runs/102/artifacts?per_page=100"]["artifacts"][0]
+                for change in [{"expired": True}, {"digest": None}, {"id": "../1"}, {"name": "other"}]:
+                    with patch.dict(item, change), self.assertRaises(ValueError):
+                        fetch(destination, "101", "102")
+                self.assertFalse(destination.exists())
+
+    def test_fetch_does_not_publish_checksums_for_different_installer_runs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "output"
+            with self.mock_github(self.github_fixture(root, offline_run="456")):
+                with self.assertRaisesRegex(ValueError, "Installer run or source"):
+                    fetch(destination, "101", "102")
+            self.assertFalse((destination / "SHA256SUMS.txt").exists())
+
+    def test_fetch_keeps_partial_or_inconsistent_downloads_out_of_the_kit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "output"
+            api = self.github_fixture(root)
+            data = api["artifacts/1102/zip"]
+            with self.mock_github(api):
+                for bad, error in [(data[:-1], "size mismatch"), (b"!" + data[1:], "SHA-256 mismatch")]:
+                    api["artifacts/1102/zip"] = bad
+                    with self.assertRaisesRegex(ValueError, error):
+                        fetch(destination, "101", "102")
+                    self.assertEqual(sorted(p.name for p in destination.iterdir()),
+                                     ["windows-installer.zip", "windows-vm-acceptance.zip"])
+                api["artifacts/1102/zip"] = data
+                sums = destination / "SHA256SUMS.txt"
+                sums.write_text("0" * 64 + "  windows-installer.zip\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "Existing SHA256SUMS"):
+                    fetch(destination, "101", "102")
+                self.assertTrue(sums.read_text().startswith("0" * 64))
 
     def test_hosted_reports_match_archives_and_allow_prerequisite_installation(self):
         with tempfile.TemporaryDirectory() as directory:

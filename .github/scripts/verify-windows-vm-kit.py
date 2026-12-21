@@ -3,12 +3,16 @@
 import argparse
 import hashlib
 import json
+import os
 import re
+import subprocess
+import tempfile
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 
 ARCHIVES = {"windows-installer.zip", "windows-offline.zip", "windows-vm-acceptance.zip"}
+REPOSITORY = "Sakeerin/StackCabin"
 
 
 def checksums(text):
@@ -146,6 +150,88 @@ def verify_evidence(directory, offline_digest, source, manifest, build):
             raise ValueError(f"Missing prerequisite after installation: {dependency}")
 
 
+def github(endpoint, output=None):
+    result = subprocess.run(
+        ["gh", "api", "--hostname", "github.com", f"repos/{REPOSITORY}/actions/{endpoint}"],
+        stdout=subprocess.PIPE if output is None else output, check=True,
+        timeout=90 if output is None else 2700,
+    )
+    if output is None:
+        return json.loads(result.stdout)
+
+
+def artifact(run_id, workflow, name):
+    if not re.fullmatch(r"[1-9][0-9]*", run_id):
+        raise ValueError("Expected a numeric GitHub Actions run ID")
+    run = github(f"runs/{run_id}")
+    if (str(run["id"]) != run_id or run["path"] != f".github/workflows/{workflow}.yml"
+            or run["event"] != "workflow_dispatch" or run["head_branch"] != "main"
+            or run["repository"]["full_name"] != REPOSITORY or run["head_repository"]["full_name"] != REPOSITORY
+            or run["status"] != "completed" or run["conclusion"] != "success"):
+        raise ValueError(f"Expected a successful {workflow} run on {REPOSITORY} main: {run_id}")
+    matches = [item for item in github(f"runs/{run_id}/artifacts?per_page=100")["artifacts"]
+               if item["name"] == name]
+    if len(matches) != 1 or matches[0]["expired"] is not False:
+        raise ValueError(f"Missing, expired or ambiguous artifact: {name}")
+    item = matches[0]
+    if (type(item["id"]) is not int or item["id"] <= 0 or type(item["size_in_bytes"]) is not int
+            or item["size_in_bytes"] <= 0 or not re.fullmatch(r"sha256:[0-9a-f]{64}", item["digest"] or "")):
+        raise ValueError(f"Invalid GitHub artifact metadata: {name}")
+    return {"id": item["id"], "size": item["size_in_bytes"], "sha256": item["digest"].removeprefix("sha256:")}
+
+
+def fetch_archive(path, item):
+    digest = item["sha256"]
+    if path.is_symlink() or (path.exists() and not path.is_file()):
+        raise ValueError(f"Expected a regular file: {path}")
+    if path.exists():
+        with path.open("rb") as stream:
+            check_hash(stream, digest, path.name)
+        return
+    print(f"Downloading {path.name} ({item['size']} bytes)", flush=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+        partial = Path(directory) / "download.partial"
+        with partial.open("xb") as output:
+            github(f"artifacts/{item['id']}/zip", output)
+        if partial.stat().st_size != item["size"]:
+            raise ValueError(f"Download size mismatch: {path.name}")
+        with partial.open("rb") as stream:
+            check_hash(stream, digest, path.name)
+        # Publish without replacing a file created concurrently.
+        if os.name == "nt":
+            partial.rename(path)
+        else:
+            path.hardlink_to(partial)
+
+
+def fetch_kit(root, kit_run, offline_run, evidence=None):
+    kit = artifact(kit_run, "windows-acceptance-tool", "windows-vm-acceptance")
+    offline = artifact(offline_run, "windows-offline-bundle", "development-offline-windows-x64")
+    root.mkdir(parents=True, exist_ok=True)
+    harness = root / "windows-vm-acceptance.zip"
+    fetch_archive(harness, kit)
+    with ZipFile(harness) as archive:
+        selected = json.loads(metadata(archive, "installer-availability.json"))
+    normal = artifact(selected["runId"], "preview-installers", "development-installers-windows-latest")
+    target, = selected["artifacts"]
+    if target["target"] != "windows-x64" or target["archiveSha256"] != normal["sha256"]:
+        raise ValueError("Kit selects a different installer archive")
+    pins = {harness.name: kit["sha256"], "windows-installer.zip": normal["sha256"],
+            "windows-offline.zip": offline["sha256"]}
+    sums = root / "SHA256SUMS.txt"
+    existing = sums.exists()
+    if existing and checksums(sums.read_text(encoding="utf-8-sig")) != pins:
+        raise ValueError("Existing SHA256SUMS.txt differs from GitHub")
+    fetch_archive(root / "windows-installer.zip", normal)
+    fetch_archive(root / "windows-offline.zip", offline)
+    result = verify_archives(root, pins, evidence)
+    if not existing:
+        with sums.open("x", encoding="utf-8") as output:
+            for name in sorted(pins):
+                output.write(f"{pins[name]}  {name}\n")
+    return result
+
+
 def verify(root, evidence=None):
     pins = checksums((root / "SHA256SUMS.txt").read_text(encoding="utf-8-sig"))
     if pins.keys() != ARCHIVES:
@@ -154,6 +240,10 @@ def verify(root, evidence=None):
         with (root / name).open("rb") as stream:
             check_hash(stream, digest, name)
 
+    return verify_archives(root, pins, evidence)
+
+
+def verify_archives(root, pins, evidence):
     with (ZipFile(root / "windows-vm-acceptance.zip") as kit,
           ZipFile(root / "windows-installer.zip") as normal,
           ZipFile(root / "windows-offline.zip") as offline):
@@ -202,10 +292,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kit_directory", type=Path)
     parser.add_argument("--evidence", type=Path, help="Directory containing verification/ and installation/ reports")
+    parser.add_argument("--fetch", nargs=2, metavar=("KIT_RUN", "OFFLINE_RUN"),
+                        help="Use gh to fetch missing ZIPs from successful StackCabin main runs and verify GitHub digests")
     args = parser.parse_args()
     try:
-        run_id, source_commit = verify(args.kit_directory, args.evidence)
-    except (OSError, BadZipFile, ValueError, KeyError, TypeError) as error:
+        if args.fetch:
+            run_id, source_commit = fetch_kit(args.kit_directory, *args.fetch, evidence=args.evidence)
+        else:
+            run_id, source_commit = verify(args.kit_directory, args.evidence)
+    except (OSError, BadZipFile, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"VM kit verification failed: {error}\n")
     print(f"PASS Windows VM kit for installer run {run_id}, source {source_commit}")
     if args.evidence is not None:
