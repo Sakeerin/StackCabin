@@ -101,6 +101,15 @@ and catalog private keys. The candidate installers are not published.
 
 ## Windows NSIS acceptance
 
+On **21 December 2026**, the [two Windows jobs](https://github.com/Sakeerin/StackCabin/actions/runs/50762303472)
+upgraded the [17 December 0.1.0 installer](https://github.com/Sakeerin/StackCabin/actions/runs/50032063802)
+from `e1f14a9` to an unpublished 0.1.1 candidate built at `fbc649c`.
+Both the default and custom data directories passed ten consecutive candidate
+starts. Each retained ten projects, five databases, eleven tools, user settings
+and 79 matching file hashes. The hosted logs and baselines are in
+`artifacts/upgrade-evidence-50762303472/`. A clean Windows desktop VM is
+still needed for interactive upgrade acceptance.
+
 On **9 December 2026**, both hosted Windows jobs upgraded the 0.1.0 installer
 from [build 48011281631](https://github.com/Sakeerin/StackCabin/actions/runs/48011281631)
 to an unpublished 0.1.1 candidate built from the same application source,

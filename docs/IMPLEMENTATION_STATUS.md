@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **19 December 2026**.
+Development version: **0.1.0**, checked on **21 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -428,7 +428,7 @@ retains its earlier run-specific verification counts and download history.
 | Earlier macOS 14 ARM         | [41270976722](https://github.com/Sakeerin/StackCabin/actions/runs/41270976722): the `2b3836e` ARM DMG passed checksums, mount/copy, dependency/minimum-OS checks and startup on macOS 14.8.9.                                                                                                                                                                                                                                                                                                                      |
 | Earlier macOS 14 x64         | [41270979416](https://github.com/Sakeerin/StackCabin/actions/runs/41270979416): the `2b3836e` Intel DMG passed those checks through Rosetta on the ARM runner. Current installers and native Intel macOS 14 still need maintained-machine acceptance.                                                                                                                                                                                                                                                              |
 | Actual disk exhaustion       | [41209951170](https://github.com/Sakeerin/StackCabin/actions/runs/41209951170), Ubuntu 24.04: bounded 32 MiB tmpfs produced real ENOSPC for settings writes and runtime extraction; old data survived, staging was cleaned, and retries succeeded after freeing owned space.                                                                                                                                                                                                                                       |
-| Windows offline installation | A hosted Windows runner installed the `e1f14a9` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971) |
+| Windows offline installation | A hosted Windows runner installed the `41123eb` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17421480040) |
 
 Six atomic-write regressions exercise released/persistent Windows sharing locks,
 read-only files, failed publication cleanup, Thai/space paths and complete reads
@@ -496,39 +496,54 @@ published checksums.
 
 ## Windows installation and upgrade
 
-On 17 December the [Windows upgrade checks](https://github.com/Sakeerin/StackCabin/actions/runs/50034679543)
-installed the 15 December preview (`c95ab6a`) and then an unpublished 0.1.1
-candidate built from `e1f14a9`. Both the default data directory and a custom
+On 21 December the [Windows upgrade checks](https://github.com/Sakeerin/StackCabin/actions/runs/50762303472)
+installed the 17 December preview (`e1f14a9`) and then an unpublished 0.1.1
+candidate built from `fbc649c`. Both the default data directory and a custom
 path containing Thai characters and spaces passed. After ten candidate launches
 per directory, the checks verified ten projects, five databases, eleven tools,
 settings and 79 file hashes per fixture. The logs also record MariaDB and
 PostgreSQL dump and restore checks. The logs and baselines are retained locally
-in `artifacts/upgrade-evidence-50034679543/`. These hosted runs do not cover a
-clean Windows 10 or Windows 11 desktop.
+in `artifacts/upgrade-evidence-50762303472/`. The [17 December checks](https://github.com/Sakeerin/StackCabin/actions/runs/50034679543)
+previously covered the upgrade from `c95ab6a` to `e1f14a9`. Clean Windows 10
+and Windows 11 desktop acceptance remains pending.
 
-The [18 December offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/50274588971)
-and [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/50274587947)
-use installer run `50032063802` from `e1f14a9`. The assembly checkout `a473b84`
+The [21 December offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723)
+and [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/50760578178)
+use installer run `50445593839` from `41123eb`. The assembly checkout `0f6cc0c`
 changed only documentation. The hosted build and installation reports agree on
-manifest SHA-256 `4589a387ef59d80d883129e868f19f575692c9636ec7eb9925a9c4147522085d`.
+manifest SHA-256 `03c1e869eb6cf18229a6b41347ea004cef52ceb54f945f52207c76ba82b4d97f`.
 The standard-user kit check served five projects concurrently and completed
 MariaDB and PostgreSQL dump and restore. The installation job verified all
 eleven tools and reopened the existing ten-project workspace. The runner already
 had WebView2 and Visual C++ installed. Clean-machine acceptance is pending.
 
-The [VM kit verifier](VM_ACCEPTANCE.md#windows-runtime-test-kit) accepts
-`--evidence` to check the hosted reports against the verified ZIPs. It checks
-the packaging receipt, assembly source, manifest, installed catalog, runtime
+The first packaging attempt stopped at the Microsoft signature check for
+Visual C++. A retry at the same commit passed all checks. The first log
+did not identify the cause. Starting at `fbc649c`, the bundler checks the
+Visual C++ SHA-256 before caching a download and records the signature status,
+publisher match, size and SHA-256 on signature failure.
+
+The [VM kit verifier](VM_ACCEPTANCE.md#windows-runtime-test-kit) can fetch
+the three archives with `--fetch KIT_RUN OFFLINE_RUN` or check retained ZIPs
+without network access. Pass `--evidence` to match hosted reports to the ZIPs.
+The verifier checks the packaging receipt, assembly source, manifest, installed catalog, runtime
 count, prerequisite results and persistence status. It rejects reports that
 claim clean-machine acceptance from a hosted job. The original three-ZIP check
 remains available without the reports.
 
-On the preparation machine, all three ZIPs in `artifacts/windows-vm-kit-20261218/`
+On the preparation machine, all three ZIPs in `artifacts/windows-vm-kit-20261221/`
 matched their GitHub SHA-256 digests. Both installer copies, the acceptance
 executable and all 25 listed offline files passed verification. The hosted reports
-in `artifacts/offline-windows-50274588971/` matched that set. Pairing those
-reports with the 16 December ZIPs was rejected, while the 16 December ZIPs
-passed with their original reports.
+in `artifacts/offline-windows-50760579723/` matched that set. The verifier
+accepted both the 18 and 21 December sets with their own reports and rejected
+both combinations of swapped reports.
+
+A second preparation test reused only the large offline ZIP, fetched the
+remaining two ZIPs from GitHub and reproduced all three independently recorded
+digests. The [bundler checks](https://github.com/Sakeerin/StackCabin/actions/runs/50762051172)
+and [VM download checks](https://github.com/Sakeerin/StackCabin/actions/runs/50764202463)
+each passed all eleven CI jobs. Local Windows runs passed 33 installer and
+packaging tests and nine VM archive tests.
 
 The [9 December offline ZIP](https://github.com/Sakeerin/StackCabin/actions/runs/48237721654/artifacts/16252566708)
 installed through its own wrapper at a Thai/spaced path. Its GitHub artifact and
