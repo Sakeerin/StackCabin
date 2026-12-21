@@ -7,6 +7,7 @@ import {
   copyFile,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   symlink,
@@ -371,6 +372,82 @@ windows(
     );
   },
 );
+for (const scenario of ["wrong digest", "unsigned", "cached wrong digest"]) {
+  windows(
+    `builder rejects ${scenario} VC payload before publishing a bundle`,
+    async () => {
+      const checkout = await mkdtemp(path.join(os.tmpdir(), "stackcabin-vc-"));
+      fixtures.push(checkout);
+      const pack = path.join(checkout, "artifacts/offline-windows-x64");
+      const cache = path.join(pack, "prerequisites");
+      const payload = Buffer.from("unsigned test file");
+      const hash = sha256(payload);
+      const cached = scenario.startsWith("cached");
+      await mkdir(cache, { recursive: true });
+      await mkdir(path.join(checkout, "scripts"));
+      await mkdir(path.join(checkout, "runtime-catalog"));
+      await copyFile(
+        path.join(root, "scripts/windows-offline-bundle.ps1"),
+        path.join(checkout, "scripts/windows-offline-bundle.ps1"),
+      );
+      // Isolate prerequisite verification from the signed runtime pack check.
+      await writeFile(
+        path.join(checkout, "scripts/windows-offline-manifest.mjs"),
+        "",
+      );
+      await writeFile(
+        path.join(checkout, "package.json"),
+        '{"version":"0.1.0"}',
+      );
+      await writeFile(path.join(pack, "catalog.json"), "{}");
+      await writeFile(path.join(pack, "installer-manifest.json"), "stale");
+      await writeFile(path.join(checkout, "fixture.exe"), payload);
+      if (cached)
+        await writeFile(path.join(cache, "vc_redist.x64.exe"), payload);
+      await writeFile(
+        path.join(checkout, "runtime-catalog/windows-prerequisites.json"),
+        JSON.stringify({
+          visualCpp: {
+            url: "https://example.invalid/fixture",
+            sha256: scenario === "unsigned" ? hash : "0".repeat(64),
+          },
+        }),
+      );
+      const result = spawnSync(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-Command",
+          `function Invoke-WebRequest($Uri, $OutFile, [switch]$UseBasicParsing, $TimeoutSec) {
+           Copy-Item -LiteralPath ./fixture.exe -Destination $OutFile
+         }
+         try { & ./scripts/windows-offline-bundle.ps1 -Installer fixture.exe }
+         catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }`,
+        ],
+        { cwd: checkout, encoding: "utf8", timeout: 30_000 },
+      );
+      if (result.error) throw result.error;
+      assert.equal(result.status, 1);
+      assert.match(
+        result.stderr,
+        scenario === "unsigned"
+          ? /Invalid Microsoft Authenticode signature: vc_redist.x64.exe .*status=\w+, MicrosoftPublisher=False/
+          : /Visual C\+\+ prerequisite checksum mismatch/,
+      );
+      assert.ok(
+        result.stderr.includes(`bytes=${payload.length}, sha256=${hash}`),
+      );
+      assert.deepEqual(
+        await readdir(cache),
+        cached ? ["vc_redist.x64.exe"] : [],
+      );
+      assert.ok(!(await readdir(pack)).includes("installer-manifest.json"));
+    },
+  );
+}
 windows("Windows preflight rejects linked prerequisite folders", async () => {
   const { pack } = await fixture();
   const original = path.join(path.dirname(pack), "original-prerequisites");

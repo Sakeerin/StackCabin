@@ -20,6 +20,24 @@ $manifestTool = Join-Path $PSScriptRoot 'windows-offline-manifest.mjs'
 & node $manifestTool --verify $bundle
 if ($LASTEXITCODE -ne 0) { throw 'Matching signed offline runtime pack verification failed' }
 $prerequisites = Join-Path $bundle 'prerequisites'
+function Assert-MicrosoftPrerequisite([string]$Path, [string]$Name, [string]$VisualCppSha256) {
+    $item = Get-Item -LiteralPath $Path -Force
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Prerequisite must not be a link: $Name" }
+    if ($item.PSIsContainer) { throw "Prerequisite must be a file: $Name" }
+    $pin = $Name -eq 'vc_redist.x64.exe'
+    if ($pin) {
+        $hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($hash -cne $VisualCppSha256) {
+            throw "Visual C++ prerequisite checksum mismatch ($Name, bytes=$($item.Length), sha256=$hash)"
+        }
+    }
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path
+    $microsoft = $signature.SignerCertificate -and $signature.SignerCertificate.Subject -match '(^|,\s*)O=Microsoft Corporation(,|$)'
+    if ($signature.Status -ne 'Valid' -or !$microsoft) {
+        if (!$pin) { $hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
+        throw "Invalid Microsoft Authenticode signature: $Name (status=$($signature.Status), MicrosoftPublisher=$microsoft, bytes=$($item.Length), sha256=$hash)"
+    }
+}
 foreach ($relative in @('prerequisites', 'installer-manifest.json', 'StackCabin-setup.exe', 'windows-prerequisites.json', 'Install-StackCabin.ps1', 'LICENSE', 'THIRD_PARTY_NOTICES.txt', 'README.txt', 'Install.cmd', 'prerequisites/install-vc-runtime.ps1')) {
     $destination = Join-Path $bundle $relative
     if ((Test-Path -LiteralPath $destination) -and ((Get-Item -LiteralPath $destination -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Bundle destination must not be a link: $destination" }
@@ -30,9 +48,10 @@ $manifestPath = Join-Path $bundle 'installer-manifest.json'
 if (Test-Path -LiteralPath $manifestPath) { Remove-Item -LiteralPath $manifestPath }
 try {
     New-Item -ItemType Directory -Force -Path $prerequisites | Out-Null
-    $sources = @{
+    $visualCpp = (Get-Content -LiteralPath (Join-Path $workspace 'runtime-catalog/windows-prerequisites.json') -Raw | ConvertFrom-Json).visualCpp
+    $sources = [ordered]@{
+        'vc_redist.x64.exe' = $visualCpp.url
         'MicrosoftEdgeWebView2RuntimeInstallerX64.exe' = 'https://go.microsoft.com/fwlink/p/?LinkId=2124701'
-        'vc_redist.x64.exe' = (Get-Content -LiteralPath (Join-Path $workspace 'runtime-catalog/windows-prerequisites.json') -Raw | ConvertFrom-Json).visualCpp.url
     }
     foreach ($name in $sources.Keys) {
         $file = Join-Path $prerequisites $name
@@ -41,18 +60,13 @@ try {
             $partial = Join-Path $prerequisites "$([Guid]::NewGuid()).part.exe"
             try {
                 Invoke-WebRequest -Uri $sources[$name] -OutFile $partial -UseBasicParsing -TimeoutSec 1800
-                $signature = Get-AuthenticodeSignature -LiteralPath $partial
-                if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') { throw "Invalid Microsoft download signature: $name" }
+                Assert-MicrosoftPrerequisite $partial $name $visualCpp.sha256
                 Move-Item -LiteralPath $partial -Destination $file
             } finally {
                 if (Test-Path -LiteralPath $partial) { Remove-Item -LiteralPath $partial }
             }
         }
-        if ((Get-Item -LiteralPath $file).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Prerequisite must not be a link: $name" }
-        $signature = Get-AuthenticodeSignature -LiteralPath $file
-        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|,\s*)O=Microsoft Corporation(,|$)') {
-            throw "Invalid Microsoft Authenticode signature: $name ($($signature.Status))"
-        }
+        Assert-MicrosoftPrerequisite $file $name $visualCpp.sha256
     }
     & (Join-Path $workspace 'src-tauri/windows/install-vc-runtime.ps1') -PayloadDirectory $prerequisites -Manifest (Join-Path $workspace 'runtime-catalog/windows-prerequisites.json') -CheckOnly
     if ($LASTEXITCODE -ne 0) { throw 'Pinned Visual C++ prerequisite verification failed' }
