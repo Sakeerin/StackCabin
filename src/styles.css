@@ -1504,51 +1504,98 @@ select {
   margin-bottom: 22px;
 }
 .log-view {
+  color-scheme: dark;
   background: #17251e;
   border: 1px solid #354637;
   border-radius: 8px;
   overflow: hidden;
-  color: #b5c4ae;
+  color: #c7d6c1;
+  font-size: 12px;
   min-height: 430px;
 }
-.log-toolbar {
+.log-toolbar,
+.log-summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 15px 20px;
-  border-bottom: 1px solid #334434;
-  font-size: 10px;
-  color: #94aa8d;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 18px;
 }
-.log-toolbar > span:first-child {
+.log-toolbar {
+  border-bottom: 1px solid #334434;
+}
+.log-search,
+.log-view button,
+.log-toolbar select {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
+  min-height: 34px;
+  background: #203328;
+  color: #d6e5d1;
+  border: 1px solid #465f4b;
+  border-radius: 5px;
+  padding: 6px 10px;
+}
+.log-view button:hover {
+  background: #304934;
+}
+.log-search {
+  flex: 1 1 175px;
+  min-width: 0;
+}
+.log-search input {
+  min-width: 0;
+  flex: 1;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+.log-search input::placeholder {
+  color: #a5b6a5;
+}
+.log-summary {
+  justify-content: space-between;
+  min-height: 42px;
+  padding-block: 5px;
+  color: #a6bca6;
+  font-size: 11px;
+}
+.log-summary button {
+  padding-block: 3px;
+  min-height: 28px;
+}
+.log-summary [role="status"] {
+  color: #efc37f;
 }
 .log-lines {
-  padding: 20px;
-  max-height: 600px;
+  padding: 5px 18px 16px;
+  max-height: clamp(240px, 48vh, 600px);
   overflow: auto;
+  outline-offset: -3px;
 }
 .log-lines > div {
   display: flex;
-  gap: 18px;
+  gap: 14px;
   line-height: 1.7;
-  font-size: 10px;
   margin-bottom: 7px;
 }
 .log-lines time {
   flex-shrink: 0;
-  color: #65805f;
-  font-size: 9px;
+  color: #98b299;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
 }
 .log-lines pre {
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
+  min-width: 0;
   margin: 0;
 }
-.log-lines > .muted {
-  font-size: 11px;
+.log-empty {
+  align-items: center;
+  flex-wrap: wrap;
 }
 .log-error {
   color: #e19a81;

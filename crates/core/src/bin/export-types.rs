@@ -22,6 +22,7 @@ fn main() -> anyhow::Result<()> {
         BackupInfo::decl(),
         ServiceInfo::decl(),
         Snapshot::decl(),
+        LogStream::decl(),
         AppEvent::decl(),
     ];
     let text = format!(

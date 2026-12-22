@@ -75,6 +75,7 @@ import type {
 } from "./lib/types";
 import { translator, type T } from "./lib/i18n";
 import { SetupReview } from "./components/SetupReview";
+import { ProjectLogs } from "./components/ProjectLogs";
 import { useProjectPlan } from "./lib/useProjectPlan";
 import { runtimeInstallations } from "./lib/project-plan";
 import { mergeLogEvents } from "./lib/log-history";
@@ -1657,7 +1658,6 @@ function ProjectDetail({
     (info) => info.error && !processRows.some((row) => row.info === info),
   );
   const preset = presets.find((p) => p.id === project.spec.preset)!;
-  const logs = events.filter((e) => e.subject === project.id);
   return (
     <>
       <button className="back-link" onClick={onBack}>
@@ -1833,32 +1833,7 @@ function ProjectDetail({
         </div>
       )}
       {tab === "logs" && (
-        <div className="log-view">
-          <div className="log-toolbar">
-            <span>
-              <span className="tiny-dot" />
-              {project.spec.name}
-            </span>
-            <span>
-              {t("logEntries")} ({logs.length})
-            </span>
-          </div>
-          <div className="log-lines">
-            {logs.length ? (
-              logs.map((e) => (
-                <div
-                  className={e.kind === "error" ? "log-error" : ""}
-                  key={e.sequence}
-                >
-                  <time>{new Date(e.timestamp).toLocaleTimeString()}</time>
-                  <pre>{e.message}</pre>
-                </div>
-              ))
-            ) : (
-              <p className="muted">{t("noLogs")}</p>
-            )}
-          </div>
-        </div>
+        <ProjectLogs events={events} projectId={project.id} t={t} />
       )}
       {tab === "configuration" && (
         <section className="panel config-panel">

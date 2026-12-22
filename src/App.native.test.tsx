@@ -821,6 +821,7 @@ it("merges overlapping history and live events once in sequence for each project
     subject,
     message,
     kind: "log",
+    stream: null,
     operationId: "",
     progress: null,
     timestamp: "2026-11-24T12:00:00Z",

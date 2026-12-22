@@ -240,12 +240,20 @@ pub struct Snapshot {
     pub catalog_error: Option<String>,
 }
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum LogStream {
+    Stdout,
+    Stderr,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct AppEvent {
     #[ts(type = "number")]
     pub sequence: u64,
     pub kind: String,
+    pub stream: Option<LogStream>,
     pub operation_id: String,
     pub subject: String,
     pub message: String,
@@ -263,6 +271,7 @@ pub fn event(
     AppEvent {
         sequence: 0,
         kind: kind.into(),
+        stream: None,
         operation_id: operation.into(),
         subject: subject.into(),
         message: message.into(),

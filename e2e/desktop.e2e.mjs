@@ -119,6 +119,27 @@ describe("StackCabin native desktop", () => {
       before.runtimes.map((r) => r.installed),
     );
   });
+  it("pauses the log display while native project events keep arriving", async () => {
+    const { projects } = await invoke("snapshot");
+    const { id } = projects.find((p) => p.spec.name === "desktop-integration");
+    await $("button=Logs").click();
+    await invoke("project_stop", { id });
+    await browser.waitUntil(async () =>
+      (await $(".log-lines").getText()).includes("Project stopped"),
+    );
+    const before = (await $$(".log-lines pre")).length;
+    await $("button=Pause display").click();
+    await invoke("project_stop", { id });
+    await $(".log-summary [role=status]").waitForDisplayed();
+    await browser.waitUntil(async () =>
+      (await $(".log-summary").getText()).includes("New entries available"),
+    );
+    assert.equal((await $$(".log-lines pre")).length, before);
+    await $("button=Resume display").click();
+    await browser.waitUntil(
+      async () => (await $$(".log-lines pre")).length === before + 1,
+    );
+  });
   it("switches theme and language and persists both in the native database", async () => {
     await $(".sidebar-bottom button").click();
     await $("button=Dark").click();

@@ -122,10 +122,16 @@ impl OwnedProcess {
             sink(event);
         });
         if let Some(stdout) = child.stdout.take() {
-            pipe_log(stdout, name, subject, "stdout", redacted_sink.clone());
+            pipe_log(
+                stdout,
+                name,
+                subject,
+                LogStream::Stdout,
+                redacted_sink.clone(),
+            );
         }
         if let Some(stderr) = child.stderr.take() {
-            pipe_log(stderr, name, subject, "stderr", redacted_sink);
+            pipe_log(stderr, name, subject, LogStream::Stderr, redacted_sink);
         }
         Ok(Self {
             child,
@@ -337,34 +343,58 @@ impl Drop for OwnedProcess {
     }
 }
 
+const MAX_LOG_BYTES: usize = 16 * 1024;
+
+// Drain oversized lines without collecting their entire contents in memory.
+// A single line still yields one event, even when it spans many pipe reads.
+async fn read_log_line(
+    reader: &mut (impl tokio::io::AsyncBufRead + Unpin),
+    bytes: &mut Vec<u8>,
+) -> std::io::Result<bool> {
+    bytes.clear();
+    loop {
+        let chunk = reader.fill_buf().await?;
+        if chunk.is_empty() {
+            return Ok(!bytes.is_empty());
+        }
+        let newline = chunk.iter().position(|&byte| byte == b'\n');
+        let length = newline.unwrap_or(chunk.len());
+        let keep = length.min(MAX_LOG_BYTES - bytes.len());
+        bytes.extend_from_slice(&chunk[..keep]);
+        reader.consume(length + usize::from(newline.is_some()));
+        if newline.is_some() {
+            return Ok(true);
+        }
+    }
+}
+
 fn pipe_log<R: tokio::io::AsyncRead + Unpin + Send + 'static>(
     reader: R,
     name: &str,
     subject: &str,
-    stream: &str,
+    stream: LogStream,
     sink: EventSink,
 ) {
     let name = name.to_string();
     let subject = subject.to_string();
-    let stream = stream.to_string();
+    let label = match stream {
+        LogStream::Stdout => "stdout",
+        LogStream::Stderr => "stderr",
+    };
     tokio::spawn(async move {
         let mut reader = BufReader::new(reader);
         let mut bytes = Vec::new();
-        loop {
-            bytes.clear();
-            match reader.read_until(b'\n', &mut bytes).await {
-                Ok(0) | Err(_) => break,
-                Ok(_) => {
-                    let text = String::from_utf8_lossy(&bytes[..bytes.len().min(16384)]);
-                    (sink)(event(
-                        "log",
-                        "",
-                        &subject,
-                        format!("[{name}:{stream}] {}", text.trim_end()),
-                        None,
-                    ));
-                }
-            }
+        while let Ok(true) = read_log_line(&mut reader, &mut bytes).await {
+            let text = String::from_utf8_lossy(&bytes);
+            let mut line = event(
+                "log",
+                "",
+                &subject,
+                format!("[{name}:{label}] {}", text.trim_end()),
+                None,
+            );
+            line.stream = Some(stream);
+            sink(line);
         }
     });
 }
@@ -930,4 +960,59 @@ fn php_route(root: &Path, port: u16) -> serde_json::Value {
         {"match":[{"path":["*.php"]}],"handle":[{"handler":"reverse_proxy","transport":{"protocol":"fastcgi","split_path":[".php"],"root":root.to_string_lossy()},"upstreams":[{"dial":format!("127.0.0.1:{port}")}]}]},
         {"handle":[{"handler":"file_server"}]}
     ]}]})
+}
+
+#[cfg(test)]
+mod log_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn pipe_events_identify_the_real_stream_even_with_misleading_text() {
+        for (stream, label) in [(LogStream::Stdout, "stdout"), (LogStream::Stderr, "stderr")] {
+            let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+            pipe_log(
+                &b"[other:stderr] hello\n"[..],
+                "worker",
+                "project-id",
+                stream,
+                Arc::new(move |event| tx.send(event).unwrap()),
+            );
+            let line = rx.recv().await.unwrap();
+            assert_eq!(line.subject, "project-id");
+            assert_eq!(line.kind, "log");
+            assert_eq!(serde_json::to_value(&line).unwrap()["stream"], label);
+            assert_eq!(
+                line.message,
+                format!("[worker:{label}] [other:stderr] hello")
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn oversized_lines_keep_one_bounded_prefix_and_drain_to_the_next_line() {
+        let mut input = vec![b'x'; MAX_LOG_BYTES * 128];
+        input.extend_from_slice("\n\nข้อความถัดไป\r\nlast".as_bytes());
+        let mut reader = BufReader::with_capacity(101, input.as_slice());
+        let mut line = Vec::with_capacity(MAX_LOG_BYTES);
+        assert!(read_log_line(&mut reader, &mut line).await.unwrap());
+        assert_eq!(line.capacity(), MAX_LOG_BYTES);
+        assert_eq!(line, vec![b'x'; MAX_LOG_BYTES]);
+        for expected in ["", "ข้อความถัดไป\r", "last"] {
+            assert!(read_log_line(&mut reader, &mut line).await.unwrap());
+            assert_eq!(line, expected.as_bytes());
+        }
+        assert!(!read_log_line(&mut reader, &mut line).await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn unterminated_line_at_or_above_limit_is_emitted_once() {
+        for length in [MAX_LOG_BYTES, MAX_LOG_BYTES + 1] {
+            let input = vec![b'y'; length];
+            let mut reader = BufReader::new(input.as_slice());
+            let mut line = Vec::new();
+            assert!(read_log_line(&mut reader, &mut line).await.unwrap());
+            assert_eq!(line.len(), MAX_LOG_BYTES);
+            assert!(!read_log_line(&mut reader, &mut line).await.unwrap());
+        }
+    }
 }
