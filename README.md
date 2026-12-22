@@ -16,8 +16,14 @@ for current-artifact discovery and checksum verification. Contributors can run
 `node .github/scripts/preview-installers.mjs` to locate the latest successful
 main-branch build with all four platform artifacts still available.
 
-The [19 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839)
-use `41123eb`. In **Runtimes**, select a project name to see its configuration.
+The [22 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/51012822990)
+use `dbc0188`. Open a project's **Logs** tab to search messages or filter by
+stdout, stderr, status changes or application errors. Scroll up to read older
+lines and select **Jump to latest** to follow new output. **Pause display**
+freezes the view while processes keep running. **Resume display** reapplies
+your filters to the latest 2,000 events shared across projects.
+
+In **Runtimes**, select a project name to see its configuration.
 The **Unused** filter shows installed versions that no registered project needs
 and their combined size. Stop all projects and services before removing a tool.
 Even a stopped project keeps its selected runtimes and shared tools protected.
@@ -37,23 +43,22 @@ Each installer includes the 943 license and attribution files verified against
 the locked Rust archives, plus upstream notices for 40 additional crate versions.
 Choose the matching `development-installers-*` artifact for Windows x64 (NSIS),
 Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
-download with its `SHA256SUMS.txt`. GitHub retains these downloads until 26 December 2026.
+download with its `SHA256SUMS.txt`. GitHub retains these downloads until 29 December 2026.
 Signing and clean-machine certification remain release gates.
 
-The [21 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420531990)
-contains the 19 December Windows preview (`41123eb`), including the Unused
-filter and protection against removing tools shared by projects. Extract the ZIP
-and open `offline-windows-x64/Install.cmd`. A [hosted Windows installation](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723)
+The [22 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17529638492)
+includes the same `dbc0188` Windows installer and log controls. Extract the ZIP
+and open `offline-windows-x64/Install.cmd`. A [hosted Windows installation](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924)
 verified eleven tools, tested MariaDB and PostgreSQL backup and restore, and
 reopened ten projects and five databases. The runner already had Visual C++
 and WebView2 installed.
 
 For [VM testing](docs/VM_ACCEPTANCE.md#windows-runtime-test-kit), save the
-[matching installer](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839/artifacts/17292542961)
-by 26 December 2026. The offline bundle, [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/50760578178/artifacts/17421021211),
-[build report](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420217651)
-and [installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17421480040)
-are available until 28 December 2026.
+[matching installer](https://github.com/Sakeerin/StackCabin/actions/runs/51012822990/artifacts/17526774300)
+along with the offline bundle, [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/51018002805/artifacts/17529813164),
+[build report](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17529678310)
+and [installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17530621666)
+before the artifacts expire on 29 December 2026.
 
 Historical internal [Unix QA desktop packs](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
 included matching offline PHP 8.4/8.5, Node 22/24 and database runtimes for Linux,

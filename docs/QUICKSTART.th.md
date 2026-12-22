@@ -8,8 +8,8 @@
 เลือก run ล่าสุดที่สำเร็จและยังมีไฟล์ให้ดาวน์โหลดจาก
 [Build and verify development installers](https://github.com/Sakeerin/StackCabin/actions/workflows/preview-installers.yml)
 หรือดู [วิธีค้นหาชุดที่ยังไม่หมดอายุ](PREVIEW_INSTALLERS.md)
-ชุดวันที่ 19 ธันวาคม 2026 จาก commit `41123eb` ผ่านครบทั้งสี่เป้าหมายใน
-[run 50445593839](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839) และเก็บถึงวันที่ 26 ธันวาคม
+ชุดวันที่ 22 ธันวาคม 2026 จาก commit `dbc0188` ผ่านครบทั้งสี่เป้าหมายใน
+[run 51012822990](https://github.com/Sakeerin/StackCabin/actions/runs/51012822990) และเก็บถึงวันที่ 29 ธันวาคม
 เลือก Artifact `development-installers-windows-latest` แล้วแตก ZIP และตรวจไฟล์
 ตาม `SHA256SUMS.txt` ไฟล์ติดตั้งอยู่ในโฟลเดอร์ `nsis/` ส่วนแพ็กเกจจากการ build เอง
 อยู่ใน `target/release/bundle/nsis/` Artifact เก็บไว้ 7 วัน
@@ -20,7 +20,7 @@
 หากต้องติดตั้งหรืออัปเดตส่วนนี้ Windows อาจขอสิทธิ์ผู้ดูแลระบบ ส่วน WebView2
 จะดาวน์โหลดเมื่อเครื่องยังไม่มี
 
-สำหรับการติดตั้งออฟไลน์ ให้แตก [ZIP ชุดออฟไลน์วันที่ 21 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420531990)
+สำหรับการติดตั้งออฟไลน์ ให้แตก [ZIP ชุดออฟไลน์วันที่ 22 ธันวาคม](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17529638492)
 แล้วคัดลอกโฟลเดอร์ `offline-windows-x64` ทั้งโฟลเดอร์ไปยังเครื่องปลายทาง
 เปิด PowerShell ในโฟลเดอร์นั้นและตรวจไฟล์ก่อนติดตั้งด้วยคำสั่ง
 
@@ -45,25 +45,24 @@ Windows อาจขอสิทธิ์ผู้ดูแลระบบสำ
 เป็นไฟล์สุดท้ายเมื่อสำเร็จเท่านั้น บันทึกความครบถ้วนนี้ครอบคลุม catalog และ runtime
 ส่วนการตรวจตัวติดตั้ง Windows กับ prerequisites ใช้ manifest ของชุดเต็มอีกชั้นหนึ่ง
 
-ชุดออฟไลน์วันที่ 21 ธันวาคม 2026 ใช้ตัวติดตั้งจาก commit `41123eb`
-และเก็บถึงวันที่ 28 ธันวาคมใน [run 50760579723](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723)
+ชุดออฟไลน์วันที่ 22 ธันวาคม 2026 ใช้ตัวติดตั้งจาก commit `dbc0188`
+และเก็บถึงวันที่ 29 ธันวาคมใน [run 51017999924](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924)
 บนเครื่องทดสอบของ GitHub ชุดนี้ผ่านการติดตั้งและตรวจเครื่องมือ 11 รายการ
 สำรองและกู้คืน MariaDB กับ PostgreSQL และเปิดข้อมูลเดิมได้ครบ 10 โปรเจกต์และ 5 ฐานข้อมูล
 เครื่องทดสอบมี Visual C++ และ WebView2 อยู่แล้ว
 ส่วนการรับรองเครื่องสะอาดยังต้องทดสอบตาม [คู่มือ VM](VM_ACCEPTANCE.md)
 
 สำหรับทดสอบ Windows 10/11 บน VM ให้ใช้
-[เครื่องมือทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/50760578178/artifacts/17421021211)
-คู่กับ [ตัวติดตั้ง Windows](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839/artifacts/17292542961)
-และ [ชุดออฟไลน์](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420531990)
-ทั้งสามไฟล์ใช้โค้ดแอปจาก commit `41123eb` ตัวติดตั้งดาวน์โหลดได้ถึงวันที่ 26 ธันวาคม 2026
-ส่วนเครื่องมือทดสอบและชุดออฟไลน์ดาวน์โหลดได้ถึงวันที่ 28 ธันวาคม 2026
+[เครื่องมือทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/51018002805/artifacts/17529813164)
+คู่กับ [ตัวติดตั้ง Windows](https://github.com/Sakeerin/StackCabin/actions/runs/51012822990/artifacts/17526774300)
+และ [ชุดออฟไลน์](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17529638492)
+ทั้งสามไฟล์ใช้โค้ดแอปจาก commit `dbc0188` และดาวน์โหลดได้ถึงวันที่ 29 ธันวาคม 2026
 
 หากเครื่องเตรียมชุดมี Python 3.11 ขึ้นไปและเข้าสู่ระบบ GitHub CLI แล้ว
 ให้รันคำสั่งนี้จากโฟลเดอร์ซอร์สก่อนตัวติดตั้งหมดอายุ
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261221 --fetch 50760578178 50760579723
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261222 --fetch 51018002805 51017999924
 ```
 
 คำสั่งนี้ใช้รหัสงานสร้างเครื่องมือ VM ตามด้วยรหัสงานสร้างชุดออฟไลน์
@@ -74,16 +73,16 @@ python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-2026122
 และบันทึกรายการนี้เป็น `SHA256SUMS.txt` ในโฟลเดอร์นั้น
 
 ```text
-de42ef196fd9aba8c2c798252e82820a759681f86574c17acd18af040c3fcb6c  windows-installer.zip
-1f7ccb948f2005075204e968b205a240a07b5c68c9ad82ffa17999aff2532edd  windows-offline.zip
-34a527ad669c8dcaf941aae9f7332ccb1c0982a3ff225e9c2c311bf61c13564b  windows-vm-acceptance.zip
+dab53bb165aff559ad81ed751addc2f6ad83d81f9f781031df7b2e2a89ca75b7  windows-installer.zip
+96460cf14bca603ca805249fc7e2cfa525249598b8fa456ba16857e28e5efd5e  windows-offline.zip
+590df1f639c6c5158a6f1eb831ad23072d3aae17ff7c7a98b1fb094aff4f9923  windows-vm-acceptance.zip
 ```
 
 จากโฟลเดอร์ซอร์สของ StackCabin บนเครื่องเตรียมชุดทดสอบที่มี Python 3.11 ขึ้นไป
-ให้รันคำสั่งนี้ก่อนแตก ZIP ตัวอย่างใช้โฟลเดอร์ของชุดวันที่ 21 ธันวาคม
+ให้รันคำสั่งนี้ก่อนแตก ZIP ตัวอย่างใช้โฟลเดอร์ของชุดวันที่ 22 ธันวาคม
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261221
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261222
 ```
 
 คำสั่งนี้อ่าน ZIP โดยตรง ตรวจว่า manifest ของชุดออฟไลน์ตรงกับรายงานที่ได้ตอนสร้างชุด
@@ -91,13 +90,13 @@ python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-2026122
 เมื่อผ่าน คำสั่งจะแสดง run ID และ commit ของตัวติดตั้งที่จับคู่ได้ ให้บันทึกสองค่านี้ไว้กับผลทดสอบบน VM
 
 หากต้องการตรวจด้วยว่ารายงานจาก GitHub ตรงกับไฟล์ที่เก็บไว้ ให้แตก
-[รายงานการสร้างชุด](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17420217651)
-ไว้ใน `artifacts/offline-windows-50760579723/verification/` และ
-[ผลการติดตั้ง](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17421480040)
-ไว้ใน `artifacts/offline-windows-50760579723/installation/` แล้วรัน
+[รายงานการสร้างชุด](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17529678310)
+ไว้ใน `artifacts/offline-windows-51017999924/verification/` และ
+[ผลการติดตั้ง](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17530621666)
+ไว้ใน `artifacts/offline-windows-51017999924/installation/` แล้วรัน
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261221 --evidence artifacts/offline-windows-50760579723
+python .github/scripts/verify-windows-vm-kit.py artifacts/windows-vm-kit-20261222 --evidence artifacts/offline-windows-51017999924
 ```
 
 คำสั่งนี้เทียบ ZIP กับรายงานการสร้าง ตรวจไฟล์ catalog และจำนวน runtime ที่ติดตั้ง
@@ -133,8 +132,8 @@ job แรกของ workflow รวมและตรวจไฟล์โด
 สร้างแพ็กเกจทดลอง เลือก target เฉพาะระบบได้ ไฟล์อยู่ใน Artifacts ของแต่ละ run
 และเก็บไว้ 7 วัน แพ็กเกจเหล่านี้ยังไม่ได้เผยแพร่เป็น release สาธารณะ
 
-Linux มี `.deb` และ `.AppImage` โดยชุดวันที่ 19 ธันวาคมที่สร้างบน Ubuntu 22.04 ผ่านการเปิดแอป
-บน Ubuntu 24.04 แล้ว ([ผลทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/50446277341))
+Linux มี `.deb` และ `.AppImage` โดยชุดวันที่ 22 ธันวาคมที่สร้างบน Ubuntu 22.04 ผ่านการเปิดแอป
+บน Ubuntu 24.04 แล้ว ([ผลทดสอบ](https://github.com/Sakeerin/StackCabin/actions/runs/51017919653))
 การรัน AppImage บนเครื่องที่ไม่มี FUSE ใช้:
 
 ```sh
@@ -143,7 +142,7 @@ APPIMAGE_EXTRACT_AND_RUN=1 ./StackCabin_*.AppImage
 ```
 
 macOS แยก `.dmg` สำหรับ Apple Silicon และ Intel เครื่องทดสอบ macOS 15 ทั้งสองสถาปัตยกรรม
-เปิด DMG วันที่ 19 ธันวาคม คัดลอกแอปออกมาและเปิดใช้งานสำเร็จ ส่วนผล macOS 14 เมื่อ 1 พฤศจิกายนเป็นของแพ็กเกจ
+เปิด DMG วันที่ 22 ธันวาคม คัดลอกแอปออกมาและเปิดใช้งานสำเร็จ ส่วนผล macOS 14 เมื่อ 1 พฤศจิกายนเป็นของแพ็กเกจ
 source `2b3836e` รุ่นก่อน ทั้ง Apple Silicon และแพ็กเกจ Intel ผ่าน Rosetta
 แพ็กเกจปัจจุบันยังต้องตรวจ macOS 14 บนเครื่องทดสอบที่ดูแลเอง
 ผลทดสอบพร้อมขอบเขตรวมไว้ใน
@@ -206,7 +205,7 @@ dependencies ของ npm/Composer หรือ prerequisite ของ Linux �
 หากต้องการแก้การตั้งค่าหรือติดตั้ง dependencies ให้กด **หยุด (Stop)** ก่อน
 หน้ารายละเอียดแสดงข้อผิดพลาดของแต่ละโปรเซส และแท็บ **บันทึกการทำงาน (Logs)** แสดงเหตุการณ์ตามลำดับ
 
-ในซอร์สรุ่นวันที่ 22 ธันวาคม คุณค้นหาข้อความหรือชื่อโปรเซส เช่น `vite` แล้วกรองตามประเภทได้
+ตั้งแต่ชุดทดลองวันที่ 22 ธันวาคม คุณค้นหาข้อความหรือชื่อโปรเซส เช่น `vite` แล้วกรองตามประเภทได้
 เลือก **ข้อผิดพลาด** เพื่อดูปัญหาที่ StackCabin รายงาน หรือเลือก `stderr` เพื่อดูข้อความจากโปรเซส
 ซึ่งอาจมีคำเตือนและข้อความทั่วไปด้วย เลื่อนขึ้นเพื่ออ่านบรรทัดเก่า แล้วกด **ไปยังรายการล่าสุด** เพื่อติดตามต่อ
 

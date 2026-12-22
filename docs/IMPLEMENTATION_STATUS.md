@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **21 December 2026**.
+Development version: **0.1.0**, checked on **22 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -94,6 +94,21 @@ production acceptance gate remains open.
   runtime packs; distributed QA apps exclude E2E plugins. See [QA usage](QA_DESKTOP.md).
 
 ## Current verification
+
+In `dbc0188`, the project Logs tab combines literal case-insensitive search
+with filters for status changes, application errors, stdout and stderr. The
+core identifies the stream in the typed event so text printed by a process
+cannot change that classification. Scrolling up suspends automatic scrolling.
+Pausing freezes the current project's visible history while the core keeps
+collecting events. Resume applies the same filters to the current history
+of up to 2,000 events shared across projects.
+
+The process reader retains at most the first 16 KiB of a line and consumes
+the rest before emitting the next event. Tests cover a 2 MiB line followed
+by empty and Thai lines, EOF without a final newline, stream labels, history
+rollover, manual scrolling and the Thai and English controls. The desktop
+test pauses the view and receives another stop event from the native core
+before resuming.
 
 The Runtimes page lists the projects that need each tool and links directly
 to their settings via project details. The Unused filter totals the installed
@@ -410,16 +425,16 @@ retains its earlier run-specific verification counts and download history.
 
 | Check                        | Latest evidence and scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cross-platform CI | All eleven [CI jobs](https://github.com/Sakeerin/StackCabin/actions/runs/50445537009) passed for `41123eb` on Windows x64, Ubuntu 22.04/24.04 and macOS 15 Intel and Apple Silicon. |
-| Core/frontend | All 34 frontend tests, 63 Rust tests across the library, core and planning suites, and the production frontend build passed on the Windows development host. CI also passed the full core suite, Clippy, formatting and generated IPC checks. |
-| Desktop | Seven desktop E2E cases and four lifecycle sessions passed on each CI target, along with two desktop exit-coordination tests. Native folder selection and tray pointer interaction remain manual checks. |
+| Cross-platform CI | All eleven [CI jobs](https://github.com/Sakeerin/StackCabin/actions/runs/51012787857) passed for `dbc0188` on Windows x64, Ubuntu 22.04/24.04 and macOS 15 Intel and Apple Silicon. |
+| Core/frontend | The Windows development host passed 37 frontend tests, 81 core Rust tests (four ignored), the production frontend build, formatting and core Clippy. CI checked the generated IPC declarations. |
+| Desktop | Eight desktop E2E cases and four lifecycle sessions passed on each CI target, along with two desktop exit-coordination tests. Native folder selection and tray pointer interaction remain manual checks. |
 | Native tools                 | Managed Node 22/24, npm/pnpm/Yarn, Caddy and concurrent HTTP passed on all five targets; Windows also exercises PHP 8.4/8.5. Unreachable machine proxies do not redirect loopback health checks.                                                                                                                                                                                                                                                                                                                   |
 | Native transfer checks       | [41803437796](https://github.com/Sakeerin/StackCabin/actions/runs/41803437796): all 109 candidate files passed the retained manifest pin; 40 small evidence files passed 39 checksum records and match independent local assembly. Thirteen corruption/redirect/timeout/cancellation regressions passed on each code-CI target. Full public StackCabin URL verification remains pending publication.                                                                                                               |
 | Unsigned catalog handoff     | [41810673728](https://github.com/Sakeerin/StackCabin/actions/runs/41810673728): the nine-file proposal preserves all 32 signed base entries and adds twelve native records. Both small ZIP digests, eight handoff file hashes, 39 evidence checksums and the 109-file candidate inventory passed independent comparison. The proposal remains review-only; an actual unpublished URL returned HTTP 404 without creating a hosted handoff.                                                                          |
 | Catalog signature checks     | [41958236096](https://github.com/Sakeerin/StackCabin/actions/runs/41958236096): fifteen signing regressions passed on all five code targets using ephemeral keys and synthetic transfer fixtures. They cover exact-byte preservation, separate trust pins, corrupted/incomplete handoffs, wrong keys, CLI secret handling, read-only preflight and destination races. The real retained review-only handoff was rejected before any key access or output creation. No production catalog was signed.               |
-| Normal installers | All four packaging and startup jobs passed on `41123eb`. The downloaded Windows installer passed local SHA-256 verification. The artifacts expire on 26 December 2026. [Installer build](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839) |
-| Ubuntu 24.04 | The hosted runner installed the 19 December Ubuntu 22.04 deb and launched both the installed app and the AppImage. [Package verification](https://github.com/Sakeerin/StackCabin/actions/runs/50446277341) |
-| macOS 15 disk images | Both hosted runners mounted the 19 December DMG for their architecture, copied the app into a path containing Thai characters and spaces, and launched it. [Apple Silicon](https://github.com/Sakeerin/StackCabin/actions/runs/50446277904) and [Intel](https://github.com/Sakeerin/StackCabin/actions/runs/50446277708) |
+| Normal installers | All four packaging and startup jobs passed on `dbc0188`. All four artifact ZIPs and five extracted installers passed local SHA-256 verification. The artifacts expire on 29 December 2026. [Installer build](https://github.com/Sakeerin/StackCabin/actions/runs/51012822990) |
+| Ubuntu 24.04 | The hosted runner installed the 22 December Ubuntu 22.04 deb and launched both the installed app and the AppImage. [Package verification](https://github.com/Sakeerin/StackCabin/actions/runs/51017919653) |
+| macOS 15 disk images | Both hosted runners mounted the 22 December DMG for their architecture, copied the app into a path containing Thai characters and spaces, and launched it. [Apple Silicon](https://github.com/Sakeerin/StackCabin/actions/runs/51017919123) and [Intel](https://github.com/Sakeerin/StackCabin/actions/runs/51017915643) |
 | Reviewed Linux packages      | PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41796142648)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41796146248), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41765946994) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41765727571): all eight jobs passed on Ubuntu 22.04/24.04. The four archives retain 139 library records with exact source/license evidence; 42 source bundles cover 41 distinct Ubuntu source-package versions. |
 | Reviewed macOS packages      | The 2 November PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41382380346)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41382383140), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41382386213) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41382389092) ARM/Intel packages remain selected. Their source-built runtimes and bundled libraries measured at most 14.0.                                                                        |
 | Combined Unix stack          | [41798068081](https://github.com/Sakeerin/StackCabin/actions/runs/41798068081): the new Linux packages passed both Ubuntu versions with eleven tools, five simultaneous web projects and both database dump/restores. The unchanged macOS packages retain [41387839639](https://github.com/Sakeerin/StackCabin/actions/runs/41387839639), including native ARM/Intel and Rosetta checks and extracted release harnesses.                                                                                           |
@@ -428,7 +443,7 @@ retains its earlier run-specific verification counts and download history.
 | Earlier macOS 14 ARM         | [41270976722](https://github.com/Sakeerin/StackCabin/actions/runs/41270976722): the `2b3836e` ARM DMG passed checksums, mount/copy, dependency/minimum-OS checks and startup on macOS 14.8.9.                                                                                                                                                                                                                                                                                                                      |
 | Earlier macOS 14 x64         | [41270979416](https://github.com/Sakeerin/StackCabin/actions/runs/41270979416): the `2b3836e` Intel DMG passed those checks through Rosetta on the ARM runner. Current installers and native Intel macOS 14 still need maintained-machine acceptance.                                                                                                                                                                                                                                                              |
 | Actual disk exhaustion       | [41209951170](https://github.com/Sakeerin/StackCabin/actions/runs/41209951170), Ubuntu 24.04: bounded 32 MiB tmpfs produced real ENOSPC for settings writes and runtime extraction; old data survived, staging was cleaned, and retries succeeded after freeing owned space.                                                                                                                                                                                                                                       |
-| Windows offline installation | A hosted Windows runner installed the `41123eb` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723/artifacts/17421480040) |
+| Windows offline installation | A hosted Windows runner installed the `dbc0188` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17530621666) |
 
 Six atomic-write regressions exercise released/persistent Windows sharing locks,
 read-only files, failed publication cleanup, Thai/space paths and complete reads
@@ -496,28 +511,28 @@ published checksums.
 
 ## Windows installation and upgrade
 
-On 21 December the [Windows upgrade checks](https://github.com/Sakeerin/StackCabin/actions/runs/50762303472)
-installed the 17 December preview (`e1f14a9`) and then an unpublished 0.1.1
-candidate built from `fbc649c`. Both the default data directory and a custom
+On 22 December the [Windows upgrade checks](https://github.com/Sakeerin/StackCabin/actions/runs/51018943044)
+installed the 19 December preview (`41123eb`) and then an unpublished 0.1.1
+candidate built from `dbc0188`. Both the default data directory and a custom
 path containing Thai characters and spaces passed. After ten candidate launches
 per directory, the checks verified ten projects, five databases, eleven tools,
 settings and 79 file hashes per fixture. The logs also record MariaDB and
 PostgreSQL dump and restore checks. The logs and baselines are retained locally
-in `artifacts/upgrade-evidence-50762303472/`. The [17 December checks](https://github.com/Sakeerin/StackCabin/actions/runs/50034679543)
-previously covered the upgrade from `c95ab6a` to `e1f14a9`. Clean Windows 10
+in `artifacts/upgrade-evidence-51018943044/`. The [21 December checks](https://github.com/Sakeerin/StackCabin/actions/runs/50762303472)
+previously covered the upgrade from `e1f14a9` to `fbc649c`. Clean Windows 10
 and Windows 11 desktop acceptance remains pending.
 
-The [21 December offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/50760579723)
-and [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/50760578178)
-use installer run `50445593839` from `41123eb`. The assembly checkout `0f6cc0c`
-changed only documentation. The hosted build and installation reports agree on
-manifest SHA-256 `03c1e869eb6cf18229a6b41347ea004cef52ceb54f945f52207c76ba82b4d97f`.
+The [22 December offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924)
+and [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/51018002805)
+use installer run `51012822990` from `dbc0188`. Assembly used the same commit.
+The hosted build and installation reports agree on manifest SHA-256
+`a128e0dc0df69bfc2749adb6816e3f045b24d3f77467106149f3629cfb0b002f`.
 The standard-user kit check served five projects concurrently and completed
 MariaDB and PostgreSQL dump and restore. The installation job verified all
 eleven tools and reopened the existing ten-project workspace. The runner already
 had WebView2 and Visual C++ installed. Clean-machine acceptance is pending.
 
-The first packaging attempt stopped at the Microsoft signature check for
+The first 21 December packaging attempt stopped at the Microsoft signature check for
 Visual C++. A retry at the same commit passed all checks. The first log
 did not identify the cause. Starting at `fbc649c`, the bundler checks the
 Visual C++ SHA-256 before caching a download and records the signature status,
@@ -531,12 +546,12 @@ count, prerequisite results and persistence status. It rejects reports that
 claim clean-machine acceptance from a hosted job. The original three-ZIP check
 remains available without the reports.
 
-On the preparation machine, all three ZIPs in `artifacts/windows-vm-kit-20261221/`
-matched their GitHub SHA-256 digests. Both installer copies, the acceptance
-executable and all 25 listed offline files passed verification. The hosted reports
-in `artifacts/offline-windows-50760579723/` matched that set. The verifier
-accepted both the 18 and 21 December sets with their own reports and rejected
-both combinations of swapped reports.
+On the preparation machine, all three ZIPs in `artifacts/windows-vm-kit-20261222/`
+matched the GitHub SHA-256 digests and the Thai quickstart. Both installer copies,
+the acceptance executable and all 25 listed offline files passed verification.
+The hosted reports in `artifacts/offline-windows-51017999924/` matched that set.
+The earlier verifier test accepted both the 18 and 21 December sets with their
+own reports and rejected both combinations of swapped reports.
 
 A second preparation test reused only the large offline ZIP, fetched the
 remaining two ZIPs from GitHub and reproduced all three independently recorded
