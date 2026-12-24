@@ -1,4 +1,5 @@
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
 import runpy
@@ -26,6 +27,66 @@ def archive(root, name, files):
 
 
 class WindowsKitTests(unittest.TestCase):
+    def test_partial_response_requires_exact_status_range_and_length(self):
+        read = script["read_range"]
+        correct = b"HTTP/2.0 206 Partial Content\r\nContent-Range: bytes 4-7/10\r\n\r\nabcd"
+        self.assertEqual(read(BytesIO(correct), 4, 7, 10), b"abcd")
+        for response in [correct.replace(b"206", b"200"), correct.replace(b"4-7", b"0-3"),
+                         correct.replace(b"/10", b"/11"), correct[:-1], correct + b"e",
+                         correct.replace(b"Content-Range", b"X-Range"),
+                         correct.replace(b"\r\n\r\n", b"\r\nContent-Range: bytes 4-7/10\r\n\r\n")]:
+            with self.assertRaises(ValueError):
+                read(BytesIO(response), 4, 7, 10)
+
+    def test_interrupted_offline_zip_reuses_only_complete_unchanged_ranges(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data = b"abcdefghijklmn"
+            item = {"id": 123, "size": len(data), "sha256": digest(data)}
+            dest = root / "windows-offline.zip"
+            calls = []
+
+            def interrupted(_, start, end):
+                if start == 12:
+                    raise OSError("interrupted")
+                return data[start:end+1]
+
+            def resume(_, start, end):
+                calls.append(start)
+                return data[start:end+1]
+
+            with patch.dict(fetch.__globals__, CHUNK=4, github_range=interrupted):
+                with self.assertRaisesRegex(OSError, "interrupted"):
+                    script["fetch_archive"](dest, item, resume=True)
+            self.assertFalse(dest.exists())
+            cache, = root.iterdir()
+            damaged, = cache.glob("4-*")
+            damaged.write_bytes(b"oops")
+            other = cache / "keep"
+            other.write_text("preserve")
+            with patch.dict(fetch.__globals__, CHUNK=4, github_range=resume):
+                script["fetch_archive"](dest, item, resume=True)
+            self.assertEqual(sorted(calls), [4, 12])
+            self.assertEqual(dest.read_bytes(), data)
+            self.assertEqual(other.read_text(), "preserve")
+            self.assertEqual(damaged.read_bytes(), b"oops")
+            self.assertEqual(set(cache.iterdir()), {other, damaged})
+
+    def test_corrupt_combined_ranges_never_publish_and_can_retry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            data = b"123456789"
+            item = {"id": 123, "size": len(data), "sha256": digest(data)}
+            dest = root / "windows-offline.zip"
+            with patch.dict(fetch.__globals__, CHUNK=4, github_range=lambda _, a, b: b"x" * (b-a+1)):
+                with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
+                    script["fetch_archive"](dest, item, resume=True)
+            self.assertFalse(list(root.iterdir()))
+            with patch.dict(fetch.__globals__, CHUNK=4, github_range=lambda _, a, b: data[a:b+1]):
+                script["fetch_archive"](dest, item, resume=True)
+            self.assertEqual(list(root.iterdir()), [dest])
+            self.assertEqual(dest.read_bytes(), data)
+
     def prepare(self, root, *, offline_run="123", offline_exe=b"installer", smoke=b"harness",
                 manifest_files=None, offline_changes=None, report_changes=None, evidence=False):
         installer = b"installer"

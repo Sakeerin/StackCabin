@@ -16,8 +16,8 @@ for current-artifact discovery and checksum verification. Contributors can run
 `node .github/scripts/preview-installers.mjs` to locate the latest successful
 main-branch build with all four platform artifacts still available.
 
-The [22 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/51012822990)
-use `dbc0188`. Open a project's **Logs** tab to search messages or filter by
+The [24 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/51553359962)
+use `6311f90`. Open a project's **Logs** tab to search messages or filter by
 stdout, stderr, status changes or application errors. Scroll up to read older
 lines and select **Jump to latest** to follow new output. **Pause display**
 freezes the view while processes keep running. **Resume display** reapplies
@@ -43,22 +43,22 @@ Each installer includes the 943 license and attribution files verified against
 the locked Rust archives, plus upstream notices for 40 additional crate versions.
 Choose the matching `development-installers-*` artifact for Windows x64 (NSIS),
 Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
-download with its `SHA256SUMS.txt`. GitHub retains these downloads until 29 December 2026.
+download with its `SHA256SUMS.txt`. GitHub retains these downloads until 31 December 2026.
 Signing and clean-machine certification remain release gates.
 
-The [22 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17529638492)
-includes the same `dbc0188` Windows installer and log controls. Extract the ZIP
-and open `offline-windows-x64/Install.cmd`. A [hosted Windows installation](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924)
+The [24 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795/artifacts/17753989073)
+includes the same `6311f90` Windows installer with offline file checks. Extract the ZIP
+and open `offline-windows-x64/Install.cmd`. A [hosted Windows installation](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795)
 verified eleven tools, tested MariaDB and PostgreSQL backup and restore, and
 reopened ten projects and five databases. The runner already had Visual C++
 and WebView2 installed.
 
 For [VM testing](docs/VM_ACCEPTANCE.md#windows-runtime-test-kit), save the
-[matching installer](https://github.com/Sakeerin/StackCabin/actions/runs/51012822990/artifacts/17526774300)
-along with the offline bundle, [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/51018002805/artifacts/17529813164),
-[build report](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17529678310)
-and [installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17530621666)
-before the artifacts expire on 29 December 2026.
+[matching installer](https://github.com/Sakeerin/StackCabin/actions/runs/51553359962/artifacts/17754323445)
+along with the offline bundle, [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/51555593152/artifacts/17756295940),
+[build report](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795/artifacts/17754992091)
+and [installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795/artifacts/17755965612)
+before the artifacts expire on 31 December 2026.
 
 Historical internal [Unix QA desktop packs](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
 included matching offline PHP 8.4/8.5, Node 22/24 and database runtimes for Linux,

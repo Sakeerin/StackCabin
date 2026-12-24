@@ -336,6 +336,25 @@ test("reviewed native selections stay outside desktop resources and reach every 
   }
 });
 
+test("desktop and native CI keep the same five hosts with an explicit Apple Silicon image choice", () => {
+  const ci = workflow("ci");
+  assert.match(ci, /options: \[macos-26, macos-15\]\s+default: macos-26/);
+  const matrices = [...ci.matchAll(/matrix:\s+os:\s+([\s\S]*?)\s+runs-on:/g)];
+  assert.equal(matrices.length, 2);
+  for (const [, matrix] of matrices) {
+    assert.deepEqual(
+      matrix.split(/\s*\n\s*/).map((line) => line.slice(2)),
+      [
+        "windows-latest",
+        "ubuntu-22.04",
+        "ubuntu-24.04",
+        "${{ inputs.macos_arm == 'macos-15' && 'macos-15' || 'macos-26' }}",
+        "macos-15-intel",
+      ],
+    );
+  }
+});
+
 test("combined stack retains Linux, native ARM/Intel and x64 compatibility coverage", () => {
   assert.match(
     workflow("verify-native-stack"),

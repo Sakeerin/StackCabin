@@ -61,11 +61,11 @@ hosted Windows runner. Use the following files to pair the kit with a VM test:
 To prepare all three ZIPs on a machine with Python 3.11+ and authenticated
 GitHub CLI access, supply the **VM tool run ID first** and the **offline bundle
 run ID second**. Both must be successful StackCabin runs on `main` with
-unexpired artifacts. For example, the 22 December set can be fetched while
+unexpired artifacts. For example, the 24 December set can be fetched while
 the original installer is available:
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py 'D:/QA/StackCabin kit' --fetch 51018002805 51017999924
+python .github/scripts/verify-windows-vm-kit.py 'D:/QA/StackCabin kit' --fetch 51555593152 51555183795
 ```
 
 The command reads the original installer run from the verified VM tool ZIP,
@@ -73,6 +73,14 @@ checks GitHub's SHA-256 digests, and writes `SHA256SUMS.txt` once the archives
 pass the checks below. It never runs an installer. Rerun after an interruption
 to reuse completed ZIPs. If an existing file conflicts, choose a new directory.
 The separate hosted reports are optional and must be downloaded separately.
+
+For an unreliable connection, append `--resume` to the fetch command. The
+offline ZIP is requested in 8 MiB ranges with at most eight workers. Allow
+space for both the chunks and the assembled ZIP. After an interruption, run
+the same command again in the same directory. The verifier checks each saved
+chunk before reuse, then checks the entire ZIP against GitHub's SHA-256 before
+publishing it. A server that ignores the requested range is rejected. Only
+transfer the three verified ZIPs and `SHA256SUMS.txt` to the test machine.
 
 For manual preparation, verify the kit ZIP against its GitHub artifact digest before extraction.
 On the preparation machine, a retained set can be checked with Python 3.11+

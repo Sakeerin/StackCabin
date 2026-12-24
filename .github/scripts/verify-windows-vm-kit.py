@@ -1,18 +1,22 @@
 """Check the three retained Windows QA archives together before copying to a VM."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
 import re
 import subprocess
 import tempfile
+import threading
+from uuid import uuid4
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 
 ARCHIVES = {"windows-installer.zip", "windows-offline.zip", "windows-vm-acceptance.zip"}
 REPOSITORY = "Sakeerin/StackCabin"
+CHUNK = 8 * 1024 * 1024
 
 
 def checksums(text):
@@ -180,7 +184,127 @@ def artifact(run_id, workflow, name):
     return {"id": item["id"], "size": item["size_in_bytes"], "sha256": item["digest"].removeprefix("sha256:")}
 
 
-def fetch_archive(path, item):
+def read_range(stream, start, end, size):
+    # Reject a full response before buffering the body. A proxy may ignore Range.
+    status = stream.readline(1024).split()
+    if len(status) < 2 or status[1] != b"206":
+        raise ValueError("Expected HTTP 206 for a partial artifact download")
+    ranges = []
+    for _ in range(100):
+        header = stream.readline(8192)
+        if header in (b"\r\n", b"\n"):
+            break
+        if not header or not header.endswith(b"\n"):
+            raise ValueError("Incomplete artifact headers")
+        key, _, value = header.partition(b":")
+        if key.lower() == b"content-range":
+            ranges.append(value.strip())
+    else:
+        raise ValueError("Too many artifact headers")
+    if ranges != [f"bytes {start}-{end}/{size}".encode()]:
+        raise ValueError("Unexpected artifact Content-Range")
+    body = stream.read(end - start + 2)
+    if len(body) != end - start + 1:
+        raise ValueError("Incorrect artifact range length")
+    return body
+
+
+def github_range(item, start, end):
+    command = ["gh", "api", "--hostname", "github.com", "-i",
+               "-H", f"Range: bytes={start}-{end}",
+               f"repos/{REPOSITORY}/actions/artifacts/{item['id']}/zip"]
+    with subprocess.Popen(command, stdout=subprocess.PIPE) as child:
+        deadline = threading.Timer(300, child.kill)
+        deadline.start()
+        try:
+            data = read_range(child.stdout, start, end, item["size"])
+            if child.wait() != 0:
+                raise ValueError("GitHub artifact range transfer failed")
+            return data
+        finally:
+            deadline.cancel()
+            if child.poll() is None:
+                child.kill()
+
+
+def publish(source, destination):
+    # Publish without replacing a file created concurrently.
+    if os.name == "nt":
+        source.rename(destination)
+    else:
+        destination.hardlink_to(source)
+
+
+def assemble_ranges(root, partial, item):
+    # Scope incomplete work to the selected kit and immutable Actions artifact.
+    # A chunk's local checksum never substitutes for GitHub's whole-file digest.
+    if item["size"] > 8 * 1024 ** 3:
+        raise ValueError("Offline ZIP exceeds resumable download limit")
+    cache = root / f".stackcabin-{item['id']}-{item['sha256']}.parts"
+    cache.mkdir(mode=0o700, exist_ok=True)
+    if cache.is_symlink() or cache.resolve() != cache.parent.resolve() / cache.name:
+        raise ValueError("Expected a real artifact cache directory")
+
+    def chunk(start):
+        end = min(start + CHUNK, item["size"]) - 1
+        for existing in cache.glob(f"{start}-*"):
+            if (re.fullmatch(fr"{start}-[a-f0-9]{{64}}(-[a-f0-9]{{32}})?", existing.name)
+                    and not existing.is_symlink() and existing.is_file()
+                    and existing.stat().st_size == end - start + 1):
+                with existing.open("rb") as stream:
+                    if hashlib.file_digest(stream, "sha256").hexdigest() == existing.name.split("-")[1]:
+                        return existing
+        data = github_range(item, start, end)
+        path = cache / f"{start}-{hashlib.sha256(data).hexdigest()}"
+        if path.exists() or path.is_symlink():
+            # Preserve a damaged or concurrently created file under its original name.
+            path = cache / f"{path.name}-{uuid4().hex}"
+        with tempfile.TemporaryDirectory(dir=cache) as directory:
+            staging = Path(directory) / "chunk"
+            staging.write_bytes(data)
+            publish(staging, path)
+        return path
+
+    paths = []
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        tasks = [pool.submit(chunk, start) for start in range(0, item["size"], CHUNK)]
+        try:
+            with partial.open("xb") as output:
+                for task in tasks:
+                    path = task.result()
+                    if path.is_symlink() or not path.is_file():
+                        raise ValueError("Expected a regular artifact chunk")
+                    with path.open("rb") as stream:
+                        identity = os.fstat(stream.fileno())
+                        data = stream.read(CHUNK + 1)
+                    if len(data) != min(CHUNK, item["size"] - output.tell()):
+                        raise ValueError("Cached artifact range length changed")
+                    output.write(data)
+                    paths.append((path, identity))
+                    if len(paths) % 10 == 0:
+                        print(f"{len(paths)}/{len(tasks)} ranges assembled", flush=True)
+        finally:
+            for task in tasks:
+                task.cancel()
+    return paths
+
+
+def clear_ranges(parts):
+    for part, identity in parts:
+        try:
+            current = part.lstat()
+            if os.path.samestat(identity, current) and current.st_mtime_ns == identity.st_mtime_ns:
+                part.unlink()
+        except FileNotFoundError:
+            pass
+    if parts:
+        try:
+            parts[0][0].parent.rmdir()
+        except OSError:
+            pass  # Leave other files in the cache alone.
+
+
+def fetch_archive(path, item, resume=False):
     digest = item["sha256"]
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise ValueError(f"Expected a regular file: {path}")
@@ -191,20 +315,26 @@ def fetch_archive(path, item):
     print(f"Downloading {path.name} ({item['size']} bytes)", flush=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as directory:
         partial = Path(directory) / "download.partial"
-        with partial.open("xb") as output:
-            github(f"artifacts/{item['id']}/zip", output)
+        parts = []
+        if resume and item["size"] > CHUNK:
+            parts = assemble_ranges(path.parent, partial, item)
+        else:
+            with partial.open("xb") as output:
+                github(f"artifacts/{item['id']}/zip", output)
         if partial.stat().st_size != item["size"]:
             raise ValueError(f"Download size mismatch: {path.name}")
-        with partial.open("rb") as stream:
-            check_hash(stream, digest, path.name)
-        # Publish without replacing a file created concurrently.
-        if os.name == "nt":
-            partial.rename(path)
-        else:
-            path.hardlink_to(partial)
+        try:
+            with partial.open("rb") as stream:
+                check_hash(stream, digest, path.name)
+        except ValueError:
+            # Invalid combined bytes must not trap future resumes in a failure loop.
+            clear_ranges(parts)
+            raise
+        publish(partial, path)
+        clear_ranges(parts)
 
 
-def fetch_kit(root, kit_run, offline_run, evidence=None):
+def fetch_kit(root, kit_run, offline_run, evidence=None, resume=False):
     kit = artifact(kit_run, "windows-acceptance-tool", "windows-vm-acceptance")
     offline = artifact(offline_run, "windows-offline-bundle", "development-offline-windows-x64")
     root.mkdir(parents=True, exist_ok=True)
@@ -223,7 +353,7 @@ def fetch_kit(root, kit_run, offline_run, evidence=None):
     if existing and checksums(sums.read_text(encoding="utf-8-sig")) != pins:
         raise ValueError("Existing SHA256SUMS.txt differs from GitHub")
     fetch_archive(root / "windows-installer.zip", normal)
-    fetch_archive(root / "windows-offline.zip", offline)
+    fetch_archive(root / "windows-offline.zip", offline, resume=resume)
     result = verify_archives(root, pins, evidence)
     if not existing:
         with sums.open("x", encoding="utf-8") as output:
@@ -291,13 +421,16 @@ def verify_archives(root, pins, evidence):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kit_directory", type=Path)
+    parser.add_argument("--resume", action="store_true", help="Fetch the offline ZIP in resumable ranges with --fetch")
     parser.add_argument("--evidence", type=Path, help="Directory containing verification/ and installation/ reports")
     parser.add_argument("--fetch", nargs=2, metavar=("KIT_RUN", "OFFLINE_RUN"),
                         help="Use gh to fetch missing ZIPs from successful StackCabin main runs and verify GitHub digests")
     args = parser.parse_args()
+    if args.resume and not args.fetch:
+        parser.error("--resume requires --fetch")
     try:
         if args.fetch:
-            run_id, source_commit = fetch_kit(args.kit_directory, *args.fetch, evidence=args.evidence)
+            run_id, source_commit = fetch_kit(args.kit_directory, *args.fetch, evidence=args.evidence, resume=args.resume)
         else:
             run_id, source_commit = verify(args.kit_directory, args.evidence)
     except (OSError, BadZipFile, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:

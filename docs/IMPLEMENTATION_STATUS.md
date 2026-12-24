@@ -443,16 +443,16 @@ retains its earlier run-specific verification counts and download history.
 
 | Check                        | Latest evidence and scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cross-platform CI | All eleven [CI jobs](https://github.com/Sakeerin/StackCabin/actions/runs/51012787857) passed for `dbc0188` on Windows x64, Ubuntu 22.04/24.04 and macOS 15 Intel and Apple Silicon. |
-| Core/frontend | The Windows development host passed 37 frontend tests, 81 core Rust tests (four ignored), the production frontend build, formatting and core Clippy. CI checked the generated IPC declarations. |
-| Desktop | Eight desktop E2E cases and four lifecycle sessions passed on each CI target, along with two desktop exit-coordination tests. Native folder selection and tray pointer interaction remain manual checks. |
-| Native tools                 | Managed Node 22/24, npm/pnpm/Yarn, Caddy and concurrent HTTP passed on all five targets; Windows also exercises PHP 8.4/8.5. Unreachable machine proxies do not redirect loopback health checks.                                                                                                                                                                                                                                                                                                                   |
+| Cross-platform CI | [Application CI](https://github.com/Sakeerin/StackCabin/actions/runs/51553302800) passed nine jobs on `6311f90`. Both macOS ARM jobs went unassigned on three attempts. Code CI now defaults to macOS 26 on ARM with macOS 15 available by manual dispatch. Packaging still targets macOS 15 runners. |
+| Core/frontend | Windows passed 39 frontend and 83 core tests (five opt-in tests excluded by default), the production frontend build, formatting and core Clippy. The separate real offline archive test also passed. |
+| Desktop | Nine desktop cases, including offline folder selection, and lifecycle checks passed on Windows, both Ubuntu versions and macOS Intel. The OS picker and tray pointer interaction require manual checks. |
+| Native tools | Windows, Ubuntu 22.04/24.04 and macOS Intel passed managed runtime startup and shutdown checks for `6311f90`. Prior [all-target CI](https://github.com/Sakeerin/StackCabin/actions/runs/51548316974) covered the preceding revision. |
 | Native transfer checks       | [41803437796](https://github.com/Sakeerin/StackCabin/actions/runs/41803437796): all 109 candidate files passed the retained manifest pin; 40 small evidence files passed 39 checksum records and match independent local assembly. Thirteen corruption/redirect/timeout/cancellation regressions passed on each code-CI target. Full public StackCabin URL verification remains pending publication.                                                                                                               |
 | Unsigned catalog handoff     | [41810673728](https://github.com/Sakeerin/StackCabin/actions/runs/41810673728): the nine-file proposal preserves all 32 signed base entries and adds twelve native records. Both small ZIP digests, eight handoff file hashes, 39 evidence checksums and the 109-file candidate inventory passed independent comparison. The proposal remains review-only; an actual unpublished URL returned HTTP 404 without creating a hosted handoff.                                                                          |
 | Catalog signature checks     | [41958236096](https://github.com/Sakeerin/StackCabin/actions/runs/41958236096): fifteen signing regressions passed on all five code targets using ephemeral keys and synthetic transfer fixtures. They cover exact-byte preservation, separate trust pins, corrupted/incomplete handoffs, wrong keys, CLI secret handling, read-only preflight and destination races. The real retained review-only handoff was rejected before any key access or output creation. No production catalog was signed.               |
-| Normal installers | All four packaging and startup jobs passed on `dbc0188`. All four artifact ZIPs and five extracted installers passed local SHA-256 verification. The artifacts expire on 29 December 2026. [Installer build](https://github.com/Sakeerin/StackCabin/actions/runs/51012822990) |
-| Ubuntu 24.04 | The hosted runner installed the 22 December Ubuntu 22.04 deb and launched both the installed app and the AppImage. [Package verification](https://github.com/Sakeerin/StackCabin/actions/runs/51017919653) |
-| macOS 15 disk images | Both hosted runners mounted the 22 December DMG for their architecture, copied the app into a path containing Thai characters and spaces, and launched it. [Apple Silicon](https://github.com/Sakeerin/StackCabin/actions/runs/51017919123) and [Intel](https://github.com/Sakeerin/StackCabin/actions/runs/51017915643) |
+| Normal installers | All four packaging and startup jobs passed on `6311f90`. Five extracted installers matched their SHA-256 records locally. Downloads expire on 31 December 2026. [Installer build](https://github.com/Sakeerin/StackCabin/actions/runs/51553359962) and [Windows launch checks](https://github.com/Sakeerin/StackCabin/actions/runs/51555641742). |
+| Ubuntu 24.04 | The hosted runner installed the 24 December Ubuntu 22.04 deb and launched both the installed app and the AppImage. [Package verification](https://github.com/Sakeerin/StackCabin/actions/runs/51555247887) |
+| macOS 15 disk images | Both the [Intel](https://github.com/Sakeerin/StackCabin/actions/runs/51555652743) and [Apple Silicon](https://github.com/Sakeerin/StackCabin/actions/runs/51555647225) runners mounted their 24 December DMGs and opened the installed app. Apple Silicon required another scheduling attempt. |
 | Reviewed Linux packages      | PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41796142648)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41796146248), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41765946994) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41765727571): all eight jobs passed on Ubuntu 22.04/24.04. The four archives retain 139 library records with exact source/license evidence; 42 source bundles cover 41 distinct Ubuntu source-package versions. |
 | Reviewed macOS packages      | The 2 November PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41382380346)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41382383140), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41382386213) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41382389092) ARM/Intel packages remain selected. Their source-built runtimes and bundled libraries measured at most 14.0.                                                                        |
 | Combined Unix stack          | [41798068081](https://github.com/Sakeerin/StackCabin/actions/runs/41798068081): the new Linux packages passed both Ubuntu versions with eleven tools, five simultaneous web projects and both database dump/restores. The unchanged macOS packages retain [41387839639](https://github.com/Sakeerin/StackCabin/actions/runs/41387839639), including native ARM/Intel and Rosetta checks and extracted release harnesses.                                                                                           |
@@ -461,7 +461,7 @@ retains its earlier run-specific verification counts and download history.
 | Earlier macOS 14 ARM         | [41270976722](https://github.com/Sakeerin/StackCabin/actions/runs/41270976722): the `2b3836e` ARM DMG passed checksums, mount/copy, dependency/minimum-OS checks and startup on macOS 14.8.9.                                                                                                                                                                                                                                                                                                                      |
 | Earlier macOS 14 x64         | [41270979416](https://github.com/Sakeerin/StackCabin/actions/runs/41270979416): the `2b3836e` Intel DMG passed those checks through Rosetta on the ARM runner. Current installers and native Intel macOS 14 still need maintained-machine acceptance.                                                                                                                                                                                                                                                              |
 | Actual disk exhaustion       | [41209951170](https://github.com/Sakeerin/StackCabin/actions/runs/41209951170), Ubuntu 24.04: bounded 32 MiB tmpfs produced real ENOSPC for settings writes and runtime extraction; old data survived, staging was cleaned, and retries succeeded after freeing owned space.                                                                                                                                                                                                                                       |
-| Windows offline installation | A hosted Windows runner installed the `dbc0188` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/51017999924/artifacts/17530621666) |
+| Windows offline installation | A hosted Windows runner installed the `6311f90` bundle to a path containing Thai text and spaces, verified MariaDB and PostgreSQL dump/restore, and reopened ten projects and five databases as a standard user. [Offline installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795/artifacts/17755965612) |
 
 Six atomic-write regressions exercise released/persistent Windows sharing locks,
 read-only files, failed publication cleanup, Thai/space paths and complete reads
@@ -528,6 +528,32 @@ for this rebuild. All five current downloaded installer files matched their
 published checksums.
 
 ## Windows installation and upgrade
+
+The [24 December upgrade run](https://github.com/Sakeerin/StackCabin/actions/runs/51553393338)
+upgraded the 22 December installer to an unpublished 0.1.1 candidate from
+`6311f90`. The default directory passed on the first attempt. On the custom
+path, launch 8 of 10 failed while creating WebView2 with HRESULT 0x800700AA
+(resource in use). The metadata probe observed ten projects and no SQLite
+error. The cause remains unconfirmed. The repeated custom job passed all ten
+launches with the original checks unchanged. Both passing logs and baselines
+are in `artifacts/upgrade-evidence-51553393338/`.
+
+The [24 December offline installer](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795)
+and [VM harness](https://github.com/Sakeerin/StackCabin/actions/runs/51555593152)
+use installer run `51553359962`. The hosted installation checked all eleven
+archives before installing, served five projects concurrently, backed up and
+restored MariaDB and PostgreSQL, and verified persistence with the network proxy
+unreachable. The manifest SHA-256 is
+`195df9ab6ba1387fdb57b88cd7b5a0e122e2840ffa5b42dd10ccfad963b2f2b5`.
+WebView2 and Visual C++ were already installed on this runner.
+
+The three original ZIPs are retained in `artifacts/windows-vm-kit-20261224/`.
+Local verification matched all three GitHub digests, the installer in the bundle,
+the runtime files and the reports under `artifacts/offline-windows-51555183795/`.
+The 963,258,358-byte offline ZIP was assembled from 115 HTTP ranges. A separate
+three-range download of the installer ZIP matched the ordinary download byte
+for byte. Twelve verifier tests passed, including interrupted transfers, damaged
+cached chunks and a final digest mismatch. Clean desktop acceptance is pending.
 
 On 22 December the [Windows upgrade checks](https://github.com/Sakeerin/StackCabin/actions/runs/51018943044)
 installed the 19 December preview (`41123eb`) and then an unpublished 0.1.1
