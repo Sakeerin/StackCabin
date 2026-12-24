@@ -160,6 +160,25 @@ async fn main() -> Result<()> {
         })
         .cloned()
         .collect();
+    let offline = std::env::var_os("STACKCABIN_OFFLINE_DIR").map(PathBuf::from);
+    if let Some(folder) = &offline {
+        let checks = core
+            .runtimes
+            .inspect_offline(folder.clone(), "offline-check")
+            .await?;
+        for artifact in &requirements {
+            anyhow::ensure!(
+                checks.get(&artifact.id) == Some(&OfflineStatus::Verified),
+                "Offline verification failed for {}: {:?}",
+                artifact.id,
+                checks.get(&artifact.id)
+            );
+        }
+        println!(
+            "Verified {} selected offline runtime files",
+            requirements.len()
+        );
+    }
     for artifact in requirements {
         println!("Installing {}", artifact.id);
         if let Ok(cache) = std::env::var("STACKCABIN_PUBLISHER_CACHE") {
@@ -172,13 +191,7 @@ async fn main() -> Result<()> {
             }
         }
         core.runtimes
-            .install(
-                &artifact.id,
-                &artifact.id,
-                std::env::var("STACKCABIN_OFFLINE_DIR")
-                    .ok()
-                    .map(PathBuf::from),
-            )
+            .install(&artifact.id, &artifact.id, offline.clone())
             .await?;
         if ["php", "node", "mariadb", "postgres"].contains(&artifact.component.as_str()) {
             let tool = match artifact.component.as_str() {

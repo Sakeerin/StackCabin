@@ -1,4 +1,38 @@
-import type { ProjectPlan } from "./types";
+import type { OfflineStatus, ProjectPlan } from "./types";
+import type { T } from "./i18n";
+
+export type OfflinePack = {
+  folder: string;
+  checks: Record<string, OfflineStatus> | null;
+};
+
+export function offlineLabel(t: T, status?: OfflineStatus) {
+  switch (status) {
+    case "verified":
+      return t("offlineVerified");
+    case "missing":
+      return t("offlineMissing");
+    case "damaged":
+      return t("offlineDamaged");
+    case "unreadable":
+      return t("offlineUnreadable");
+    default:
+      return t("offlineUnchecked");
+  }
+}
+
+export function missingOfflineTools(
+  plan: ProjectPlan,
+  pack: OfflinePack | null,
+) {
+  return plan.requirements.filter(
+    (r) =>
+      pack &&
+      !r.installed &&
+      r.artifactId &&
+      pack.checks?.[r.artifactId] !== "verified",
+  );
+}
 
 export function runtimeInstallations(plan: ProjectPlan): string[] {
   const unavailable = plan.requirements.filter((r) => !r.artifactId);

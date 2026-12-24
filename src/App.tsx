@@ -77,7 +77,12 @@ import { translator, type T } from "./lib/i18n";
 import { SetupReview } from "./components/SetupReview";
 import { ProjectLogs } from "./components/ProjectLogs";
 import { useProjectPlan } from "./lib/useProjectPlan";
-import { runtimeInstallations } from "./lib/project-plan";
+import {
+  runtimeInstallations,
+  missingOfflineTools,
+  offlineLabel,
+  type OfflinePack,
+} from "./lib/project-plan";
 import { mergeLogEvents } from "./lib/log-history";
 import type { ProjectPlan } from "./lib/types";
 
@@ -194,6 +199,7 @@ export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
   const [selected, setSelected] = useState<string | null>(null);
   const [wizard, setWizard] = useState<Wizard | null>(null);
+  const [offline, setOffline] = useState<OfflinePack | null>(null);
   const [setupReview, setSetupReview] = useState<{
     project: Project;
     mode: "runtimes" | "dependencies";
@@ -336,9 +342,25 @@ export default function App() {
       await action(id);
     });
   }
+  function inspectOffline(folder?: string) {
+    return operation(
+      t("offlineChecking"),
+      async (id) => {
+        const selected = folder ?? (await pickDirectory());
+        if (!selected) return;
+        // A cancelled or failed scan must not restore stale results or allow downloads.
+        setOffline({ folder: selected, checks: null });
+        const checks = await api.inspectOffline(selected, id);
+        setOffline({ folder: selected, checks });
+      },
+      true,
+    );
+  }
   async function setupRuntimes(plan: ProjectPlan) {
     // Validate the entire plan before the first installation can mutate disk.
     const ids = runtimeInstallations(plan);
+    if (missingOfflineTools(plan, offline).length)
+      throw new Error(t("offlineBlocked"));
     for (const artifactId of ids) {
       const required = plan.requirements.find(
         (r) => r.artifactId === artifactId,
@@ -350,7 +372,7 @@ export default function App() {
         progress: 0,
         cancellable: true,
       });
-      await api.install(artifactId, id);
+      await api.install(artifactId, id, offline?.folder ?? null);
     }
   }
   async function saveSettings(settings: Settings) {
@@ -498,6 +520,7 @@ export default function App() {
           {project ? (
             <ProjectDetail
               key={project.id}
+              offline={offline}
               project={project}
               snapshot={snapshot}
               t={t}
@@ -676,6 +699,9 @@ export default function App() {
               {page === "runtimes" && (
                 <RuntimesPage
                   snapshot={snapshot}
+                  offline={offline}
+                  onInspect={inspectOffline}
+                  onClear={() => setOffline(null)}
                   t={t}
                   busy={busy}
                   onProject={(id) => {
@@ -692,7 +718,6 @@ export default function App() {
                   onRemove={(runtime) =>
                     run(() => api.remove(runtime.artifact.id))
                   }
-                  run={run}
                 />
               )}
               {page === "services" && (
@@ -869,6 +894,7 @@ export default function App() {
       </div>
       {setupReview && (
         <ReviewSetupDialog
+          offline={offline}
           project={setupReview.project}
           mode={setupReview.mode}
           t={t}
@@ -892,6 +918,7 @@ export default function App() {
       )}
       {wizard && (
         <ProjectWizard
+          offline={offline}
           key={wizard.mode}
           mode={wizard.mode}
           backup={wizard.mode === "restore" ? wizard.backup : undefined}
@@ -1319,7 +1346,9 @@ function RuntimesPage({
   onProject,
   onInstall,
   onRemove,
-  run,
+  offline,
+  onInspect,
+  onClear,
 }: {
   snapshot: Snapshot;
   t: T;
@@ -1327,10 +1356,14 @@ function RuntimesPage({
   onProject: (id: string) => void;
   onInstall: (runtime: RuntimeInfo, offline: string | null) => void;
   onRemove: (runtime: RuntimeInfo) => void;
-  run: Run;
+  offline: OfflinePack | null;
+  onInspect: (folder?: string) => void;
+  onClear: () => void;
 }) {
   const [filter, setFilter] = useState("all");
-  const [offline, setOffline] = useState<string | null>(null);
+  const verifiedCount = snapshot.runtimes.filter(
+    (r) => offline?.checks?.[r.artifact.id] === "verified",
+  ).length;
   const groups = useMemo(
     () => [...new Set(snapshot.runtimes.map((r) => r.artifact.component))],
     [snapshot.runtimes],
@@ -1366,24 +1399,36 @@ function RuntimesPage({
       >
         <button
           className="button secondary"
-          disabled={busy}
-          onClick={() =>
-            run(async () => {
-              const path = await pickDirectory();
-              if (path) setOffline(path);
-            })
-          }
+          disabled={busy || !snapshot.runtimes.length}
+          onClick={() => onInspect()}
         >
           <FolderOpen size={16} />
           {t("offline")}
         </button>
       </PageHeading>
       {offline && (
-        <div className="inline-alert info">
+        <div className="inline-alert info offline-summary">
           <Folder size={17} />
-          <span>{offline}</span>
-          <button className="text-button" onClick={() => setOffline(null)}>
-            {t("close")}
+          <div>
+            <strong role="status">
+              {offline.checks
+                ? `${t("offlineSummary")} · ${verifiedCount}/${snapshot.runtimes.length}`
+                : busy
+                  ? t("offlineChecking")
+                  : t("offlineUnchecked")}
+            </strong>
+            <div className="offline-path">{offline.folder}</div>
+            {t("offlineHelp")}
+          </div>
+          <button
+            className="text-button"
+            disabled={busy}
+            onClick={() => onInspect(offline.folder)}
+          >
+            {t("offlineRecheck")}
+          </button>
+          <button className="text-button" disabled={busy} onClick={onClear}>
+            {t("offlineClear")}
           </button>
         </div>
       )}
@@ -1481,6 +1526,21 @@ function RuntimesPage({
                   )}
                 </strong>
               </div>
+              {offline && (
+                <div
+                  className="offline-status"
+                  data-verified={
+                    offline.checks?.[runtime.artifact.id] === "verified"
+                  }
+                >
+                  {offline.checks?.[runtime.artifact.id] === "verified" ? (
+                    <CircleCheck size={14} />
+                  ) : (
+                    <TriangleAlert size={14} />
+                  )}
+                  {offlineLabel(t, offline.checks?.[runtime.artifact.id])}
+                </div>
+              )}
               {runtime.requiredBy.length > 0 && (
                 <div className="runtime-projects">
                   <span>
@@ -1508,13 +1568,16 @@ function RuntimesPage({
                 className={`button full ${runtime.installed ? "secondary" : "primary"}`}
                 disabled={
                   busy ||
+                  (!runtime.installed &&
+                    !!offline &&
+                    offline.checks?.[runtime.artifact.id] !== "verified") ||
                   (runtime.installed &&
                     (mustStop || runtime.requiredBy.length > 0))
                 }
                 onClick={() =>
                   runtime.installed
                     ? onRemove(runtime)
-                    : onInstall(runtime, offline)
+                    : onInstall(runtime, offline?.folder ?? null)
                 }
               >
                 {runtime.installed ? (
@@ -1587,6 +1650,7 @@ function RuntimeFields({
 }
 
 function ProjectDetail({
+  offline,
   project,
   snapshot,
   t,
@@ -1604,6 +1668,7 @@ function ProjectDetail({
   t: T;
   busy: boolean;
   events: AppEvent[];
+  offline: OfflinePack | null;
   onBack: () => void;
   run: Run;
   onSetup: () => void;
@@ -1872,7 +1937,7 @@ function ProjectDetail({
               onChange={(e) => setEnvironment(e.target.value)}
             />
           </label>
-          <SetupReview {...configurationReview} t={t} />
+          <SetupReview {...configurationReview} offline={offline} t={t} />
           <label className="checkbox-label">
             <input
               type="checkbox"
@@ -2213,6 +2278,7 @@ type WizardInput = {
   archive: string;
 };
 function ReviewSetupDialog({
+  offline,
   project,
   mode,
   t,
@@ -2221,6 +2287,7 @@ function ReviewSetupDialog({
 }: {
   project: Project;
   mode: "runtimes" | "dependencies";
+  offline: OfflinePack | null;
   t: T;
   onClose: () => void;
   onProceed: (plan: ProjectPlan, trust: boolean) => void;
@@ -2239,6 +2306,7 @@ function ReviewSetupDialog({
   }, []);
   const ready =
     !!review.plan &&
+    !missingOfflineTools(review.plan, offline).length &&
     review.plan.requirements.every(
       (r) => !!r.artifactId && (mode === "runtimes" || r.installed),
     );
@@ -2266,7 +2334,7 @@ function ReviewSetupDialog({
           </button>
         </div>
         <p className="muted">{project.spec.name}</p>
-        <SetupReview {...review} t={t} />
+        <SetupReview {...review} offline={offline} t={t} />
         {mode === "dependencies" &&
           review.plan?.requirements.some((r) => !r.installed) && (
             <p className="error-text">{t("reviewInstallFirst")}</p>
@@ -2299,6 +2367,7 @@ function ReviewSetupDialog({
   );
 }
 function ProjectWizard({
+  offline,
   mode,
   backup,
   language,
@@ -2309,6 +2378,7 @@ function ProjectWizard({
   onSubmit,
 }: {
   mode: Wizard["mode"];
+  offline: OfflinePack | null;
   backup?: BackupInfo;
   language: string;
   catalog: RuntimeInfo[];
@@ -2587,6 +2657,7 @@ function ProjectWizard({
         {mode !== "restore" && (mode === "new" || !!spec) && (
           <SetupReview
             {...preview}
+            offline={offline}
             t={t}
             loading={
               preview.loading || (mode === "new" && desktop && !currentSource)

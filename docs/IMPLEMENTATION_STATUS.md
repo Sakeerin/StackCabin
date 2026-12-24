@@ -95,6 +95,15 @@ production acceptance gate remains open.
 
 ## Current verification
 
+Offline runtime inspection uses the application's signed catalog for the current
+platform. Missing, damaged and unreadable files cannot be selected for install.
+Project setup checks every outstanding tool before starting and carries the
+folder across navigation. A cancelled check invalidates the prior results.
+Installation streams the selected archive into a temporary file and verifies
+its digest before replacing any existing cache entry. A Windows regression
+test covers a corrupt cache and an archive changed after inspection. The real
+Windows offline pack passed the read-only check for all 11 entries.
+
 On 24 December, the [Unix QA pack builder](RELEASING.md#internal-unix-runtime-packs)
 assembled Linux x64, macOS Intel and macOS ARM64 runtime packs on Windows.
 All 33 target entries matched the signed base catalog and the retained November

@@ -165,6 +165,15 @@ pub struct RuntimeInfo {
     pub disk_bytes: u64,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum OfflineStatus {
+    Verified,
+    Missing,
+    Damaged,
+    Unreadable,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Catalog {

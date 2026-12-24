@@ -2,7 +2,8 @@ import { browser, $, $$ } from "@wdio/globals";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { readFile, writeFile, unlink } from "node:fs/promises";
+import { readFile, writeFile, unlink, mkdtemp, rmdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { invoke, invokeLong } from "./ipc.mjs";
 describe("StackCabin native desktop", () => {
   before(async () => {
@@ -19,6 +20,38 @@ describe("StackCabin native desktop", () => {
     await browser.waitUntil(
       async () => !(await $("body").getText()).includes("Browser preview"),
     );
+  });
+  it("checks an incomplete offline folder through desktop IPC without installing", async () => {
+    const folder = await mkdtemp(path.join(tmpdir(), "stackcabin ชุดทดสอบ "));
+    const { runtimes } = await invoke("snapshot");
+    const { id, sha256 } = runtimes[0].artifact;
+    const file = path.join(folder, sha256);
+    await writeFile(file, "broken");
+    try {
+      await $("nav button:nth-child(3)").click();
+      await browser.execute((value) => {
+        sessionStorage.setItem("stackcabin:e2e:next-folder", value);
+      }, folder);
+      await $("button=Install from offline pack").click();
+      await browser.waitUntil(async () =>
+        (await $(".offline-summary").getText()).includes(
+          `0/${runtimes.length}`,
+        ),
+      );
+      const card = `article[data-runtime-id="${id}"]`;
+      assert.equal(
+        await $(card + " .offline-status").getText(),
+        "Size or checksum mismatch",
+      );
+      assert.equal(await $(card + " button.full").isEnabled(), false);
+      assert.ok((await $("body").getText()).includes("File missing"));
+      assert.deepEqual((await invoke("snapshot")).runtimes, runtimes);
+      await $("button=Use downloads").click();
+      await $("nav button:first-child").click();
+    } finally {
+      await unlink(file);
+      await rmdir(folder);
+    }
   });
   it("reviews a different Node.js version in the new project wizard before granting trust", async () => {
     await $("button=New project").click();

@@ -17,6 +17,7 @@ fn main() -> anyhow::Result<()> {
         ProjectStatus::decl(),
         RuntimeArtifact::decl(),
         RuntimeInfo::decl(),
+        OfflineStatus::decl(),
         Settings::decl(),
         Diagnostic::decl(),
         BackupInfo::decl(),

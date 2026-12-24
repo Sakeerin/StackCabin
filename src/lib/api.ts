@@ -5,6 +5,7 @@ import type {
   BackupInfo,
   DatabaseEngine,
   Diagnostic,
+  OfflineStatus,
   Preset,
   Project,
   ProjectPlan,
@@ -62,6 +63,11 @@ export const api = {
     call<void>("project_prepare", { id, operationId }),
   open: (id: string, target: string) =>
     call<void>("project_open", { id, target }),
+  inspectOffline: (offlineFolder: string, operationId: string) =>
+    call<Record<string, OfflineStatus>>("runtime_inspect_offline", {
+      offlineFolder,
+      operationId,
+    }),
   install: (
     id: string,
     operationId: string,

@@ -13,7 +13,16 @@ describe("Unix QA desktop with the matching offline stack", () => {
     await $('[data-testid="qa-banner"]').waitForDisplayed();
     for (const component of ["php", "node", "mariadb", "postgres", "caddy"])
       assert.ok(state.runtimes.some((r) => r.artifact.component === component));
+    const checks = await invokeLong("runtime_inspect_offline", {
+      offlineFolder: process.env.STACKCABIN_E2E_OFFLINE,
+      operationId: randomUUID(),
+    });
     for (const runtime of state.runtimes) {
+      assert.equal(
+        checks[runtime.artifact.id],
+        "verified",
+        runtime.artifact.id,
+      );
       console.log(`Installing offline runtime ${runtime.artifact.id}`);
       await invokeLong("runtime_install", {
         id: runtime.artifact.id,

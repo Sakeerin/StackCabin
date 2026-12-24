@@ -40,6 +40,7 @@ vi.mock("./lib/api", async (original) => ({
     saveProject: vi.fn(),
     prepare: vi.fn(),
     install: vi.fn(),
+    inspectOffline: vi.fn(),
     remove: vi.fn(),
     logs: vi.fn().mockResolvedValue([]),
     queryDatabase: vi.fn(),
@@ -95,6 +96,134 @@ function catalogRuntime(component: string, version: string): RuntimeInfo {
     diskBytes: 0,
   };
 }
+
+it("restricts installs to checked offline files, clears stale results on failure and lets users switch back", async () => {
+  const node = catalogRuntime("node", "24.1.0");
+  const php = catalogRuntime("php", "8.4.1");
+  const folder = "D:/ชุดออฟไลน์ ทดสอบ";
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    runtimes: [node, php],
+  });
+  vi.mocked(pickDirectory).mockResolvedValueOnce(folder);
+  vi.mocked(api.inspectOffline)
+    .mockResolvedValueOnce({
+      [node.artifact.id]: "verified",
+      [php.artifact.id]: "damaged",
+    })
+    .mockRejectedValueOnce(new Error("Offline check cancelled"));
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Runtimes" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Install from offline pack" }),
+  );
+  expect(
+    await screen.findByText("Offline packages verified · 1/2"),
+  ).toBeInTheDocument();
+  expect(api.inspectOffline).toHaveBeenCalledWith(folder, expect.any(String));
+  expect(api.install).not.toHaveBeenCalled();
+  const install = (v: string) =>
+    within(screen.getByText(v).closest("article")!).getByRole("button", {
+      name: "Install",
+    });
+  expect(install("8.4.1")).toBeDisabled();
+  expect(screen.getByText("Size or checksum mismatch")).toBeInTheDocument();
+  await waitFor(() => expect(install("24.1.0")).toBeEnabled());
+  fireEvent.click(install("24.1.0"));
+  expect(api.install).toHaveBeenCalledExactlyOnceWith(
+    node.artifact.id,
+    expect.any(String),
+    folder,
+  );
+  const recheck = screen.getByRole("button", { name: "Check again" });
+  await waitFor(() => expect(recheck).toBeEnabled());
+  fireEvent.click(recheck);
+  expect(
+    await screen.findByText("Offline check cancelled"),
+  ).toBeInTheDocument();
+  expect(install("24.1.0")).toBeDisabled();
+  expect(install("8.4.1")).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Use downloads" }));
+  fireEvent.click(install("8.4.1"));
+  await waitFor(() =>
+    expect(api.install).toHaveBeenLastCalledWith(
+      php.artifact.id,
+      expect.any(String),
+      null,
+    ),
+  );
+});
+
+it("carries the selected folder into project review and blocks partial setup until rechecked", async () => {
+  const project = databaseProject("offline-shop");
+  const runtimes = [
+    catalogRuntime("node", "24.1.0"),
+    catalogRuntime("caddy", "2.1.0"),
+  ];
+  const [node, caddy] = runtimes.map((r) => r.artifact.id);
+  const folder = "D:/offline";
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    projects: [project],
+    runtimes,
+  });
+  vi.mocked(api.plan).mockResolvedValue({
+    commands: [],
+    processes: [],
+    requirements: runtimes.map(({ artifact: a }) => ({
+      component: a.component,
+      version: a.version,
+      artifactId: a.id,
+      installed: false,
+      downloadBytes: 1,
+    })),
+  });
+  vi.mocked(pickDirectory).mockResolvedValueOnce(folder);
+  vi.mocked(api.inspectOffline)
+    .mockResolvedValueOnce({ [node]: "verified", [caddy]: "missing" })
+    .mockResolvedValueOnce({ [node]: "verified", [caddy]: "verified" });
+  render(<App />);
+  const click = async (name: string) => {
+    const button = await screen.findByRole("button", { name });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+  };
+  const review = async () => {
+    await click("StackCabin home");
+    fireEvent.click(
+      await screen.findByText("offline-shop", { selector: ".project-title" }),
+    );
+    await click("Set up runtimes");
+    return within(await screen.findByRole("dialog"));
+  };
+  await click("Runtimes");
+  await click("Install from offline pack");
+  await screen.findByText("Offline packages verified · 1/2");
+  const blocked = await review();
+  expect(await blocked.findByText("File missing")).toBeInTheDocument();
+  expect(blocked.getByRole("button", { name: "Continue" })).toBeDisabled();
+  expect(api.install).not.toHaveBeenCalled();
+  await click("Cancel");
+  await click("Runtimes");
+  await click("Check again");
+  await screen.findByText("Offline packages verified · 2/2");
+  const ready = await review();
+  expect(await ready.findByText(folder)).toBeInTheDocument();
+  await click("Continue");
+  await waitFor(() => expect(api.install).toHaveBeenCalledTimes(2));
+  expect(api.install).toHaveBeenNthCalledWith(
+    1,
+    node,
+    expect.any(String),
+    folder,
+  );
+  expect(api.install).toHaveBeenNthCalledWith(
+    2,
+    caddy,
+    expect.any(String),
+    folder,
+  );
+});
 
 it("shows which projects need a runtime and removes only an unused installed version", async () => {
   const project = databaseProject("ร้านค้า");

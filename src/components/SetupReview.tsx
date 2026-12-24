@@ -1,14 +1,21 @@
 import type { T } from "../lib/i18n";
 import type { ProjectPlan } from "../lib/types";
-import { commandText } from "../lib/project-plan";
+import {
+  commandText,
+  missingOfflineTools,
+  offlineLabel,
+  type OfflinePack,
+} from "../lib/project-plan";
 
 export function SetupReview({
   plan,
+  offline = null,
   loading,
   error,
   t,
 }: {
   plan: ProjectPlan | null;
+  offline?: OfflinePack | null;
   loading: boolean;
   error: string | null;
   t: T;
@@ -28,6 +35,7 @@ export function SetupReview({
         <>
           <p className="muted small">{t("reviewHelp")}</p>
           <h4>{t("runtime")}</h4>
+          {offline && <p className="offline-path">{offline.folder}</p>}
           <ul className="review-runtimes">
             {plan.requirements.map((runtime) => (
               <li key={runtime.component}>
@@ -39,13 +47,18 @@ export function SetupReview({
                     ? t("reviewUnavailable")
                     : runtime.installed
                       ? t("installed")
-                      : t("reviewDownload")}
+                      : offline
+                        ? offlineLabel(t, offline.checks?.[runtime.artifactId])
+                        : t("reviewDownload")}
                 </span>
               </li>
             ))}
           </ul>
           {plan.requirements.some((r) => !r.artifactId) && (
             <p className="error-text">{t("reviewMissing")}</p>
+          )}
+          {missingOfflineTools(plan, offline).length > 0 && (
+            <p className="error-text">{t("offlineBlocked")}</p>
           )}
           <h4>{t("reviewDependencies")}</h4>
           {!!plan.commands.length && (

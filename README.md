@@ -174,6 +174,15 @@ node scripts/offline-pack.mjs --platform=windows --arch=x64 --dev
 
 Choose the resulting `artifacts/offline-windows-x64` folder in **Runtimes > Install
 from offline pack**. It must match the catalog embedded in the application.
+StackCabin checks the files for your platform against the app's signed hashes
+without installing or downloading anything. Each card distinguishes a verified
+file, a missing file, a size/hash mismatch and a file that cannot be read.
+After replacing files, choose **Check again**. The selection also applies to
+**Set up runtimes** in projects until you choose **Use downloads** or quit.
+Project setup requires every uninstalled runtime to pass the check. Installation
+verifies the bytes again before updating the cache. Package managers may still
+need network access for project dependencies.
+
 The output must be a new folder, even if an existing folder is empty. To retain
 an earlier pack and assemble only from cached archives, use an existing parent
 directory and a new output name:

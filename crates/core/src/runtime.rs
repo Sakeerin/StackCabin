@@ -15,8 +15,11 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
+mod offline;
+
 pub type EventSink = Arc<dyn Fn(AppEvent) + Send + Sync>;
 pub(crate) const MAX_ARCHIVE_BYTES: u64 = 12 * 1024 * 1024 * 1024;
+const MAX_DOWNLOAD: u64 = 8 * 1024 * 1024 * 1024;
 pub(crate) const MAX_ARCHIVE_ENTRIES: usize = 199_999;
 pub const PLATFORM: &str = if cfg!(windows) {
     "windows"
@@ -141,7 +144,7 @@ async fn download_archive(
                     file.write_all(&chunk).await?;
                     received += chunk.len() as u64;
                     anyhow::ensure!(
-                        received <= 8 * 1024 * 1024 * 1024,
+                        received <= MAX_DOWNLOAD,
                         "Runtime download exceeds size limit"
                     );
                     (sink)(event(
@@ -439,6 +442,57 @@ impl RuntimeManager {
         if self.receipt_valid(artifact, &destination) {
             return Ok(());
         }
+        let archive_path = self.root.join("downloads").join(&artifact.sha256);
+        if let Some(folder) = offline {
+            offline::cache_verified(folder, artifact, &archive_path, token).await?;
+        } else {
+            let partial = self
+                .root
+                .join("downloads")
+                .join(format!("{}.part", uuid::Uuid::new_v4()));
+            let download: Result<()> = async {
+                if !archive_path.exists() {
+                    (self.sink)(event(
+                        "progress",
+                        operation,
+                        &artifact.id,
+                        "Downloading runtime",
+                        Some(0.0),
+                    ));
+                    let client = reqwest::Client::builder()
+                        .connect_timeout(Duration::from_secs(30))
+                        .read_timeout(Duration::from_secs(60))
+                        .timeout(Duration::from_secs(1800))
+                        .https_only(true)
+                        .build()?;
+                    download_archive(&client, artifact, &partial, token, &self.sink, operation)
+                        .await?;
+                }
+                Ok(())
+            }
+            .await;
+            if let Err(e) = download {
+                let _ = tokio::fs::remove_file(&partial).await;
+                return Err(e);
+            }
+            if token.is_cancelled() {
+                let _ = tokio::fs::remove_file(&partial).await;
+                anyhow::bail!("Installation cancelled");
+            }
+            let candidate = if partial.exists() {
+                &partial
+            } else {
+                &archive_path
+            };
+            if let Err(e) = verify_checksum(candidate, &artifact.sha256) {
+                let _ = std::fs::remove_file(candidate);
+                return Err(e);
+            }
+            if partial.exists() {
+                std::fs::rename(&partial, &archive_path)?;
+            }
+        }
+        anyhow::ensure!(!token.is_cancelled(), "Installation cancelled");
         if destination.exists() {
             let managed_root = self.root.join("runtimes").canonicalize()?;
             anyhow::ensure!(
@@ -447,60 +501,6 @@ impl RuntimeManager {
             );
             std::fs::remove_dir_all(&destination)
                 .context("Could not clear an incomplete runtime installation")?;
-        }
-        let archive_path = self.root.join("downloads").join(&artifact.sha256);
-        let partial = self
-            .root
-            .join("downloads")
-            .join(format!("{}.part", uuid::Uuid::new_v4()));
-        let download: Result<()> = async {
-            if let Some(folder) = offline {
-                let source = folder.join(&artifact.sha256);
-                tokio::fs::copy(source, &partial)
-                    .await
-                    .context("Offline bundle does not contain this runtime")?;
-            } else if !archive_path.exists() {
-                (self.sink)(event(
-                    "progress",
-                    operation,
-                    &artifact.id,
-                    "Downloading runtime",
-                    Some(0.0),
-                ));
-                let client = reqwest::Client::builder()
-                    .connect_timeout(Duration::from_secs(30))
-                    .read_timeout(Duration::from_secs(60))
-                    .timeout(Duration::from_secs(1800))
-                    .https_only(true)
-                    .build()?;
-                download_archive(&client, artifact, &partial, token, &self.sink, operation).await?;
-            }
-            Ok(())
-        }
-        .await;
-        if let Err(e) = download {
-            let _ = tokio::fs::remove_file(&partial).await;
-            return Err(e);
-        }
-        if token.is_cancelled() {
-            let _ = tokio::fs::remove_file(&partial).await;
-            anyhow::bail!("Installation cancelled");
-        }
-        let candidate = if partial.exists() {
-            &partial
-        } else {
-            &archive_path
-        };
-        if let Err(e) = verify_checksum(candidate, &artifact.sha256) {
-            let _ = std::fs::remove_file(candidate);
-            return Err(e);
-        }
-        if partial.exists() {
-            if archive_path.exists() {
-                std::fs::remove_file(&partial)?;
-            } else {
-                std::fs::rename(&partial, &archive_path)?;
-            }
         }
         (self.sink)(event(
             "progress",

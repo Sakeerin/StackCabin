@@ -29,6 +29,8 @@ export type RuntimeArtifact = { id: string, component: string, version: string, 
 
 export type RuntimeInfo = { artifact: RuntimeArtifact, installed: boolean, requiredBy: Array<string>, path: string | null, diskBytes: number, };
 
+export type OfflineStatus = "verified" | "missing" | "damaged" | "unreadable";
+
 export type Settings = { language: string, theme: string, closeToTray: boolean, proxyPort: number, };
 
 export type Diagnostic = { id: string, title: string, status: string, detail: string, };

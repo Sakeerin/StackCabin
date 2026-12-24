@@ -94,6 +94,17 @@ async fn project_open(core: Core<'_>, id: String, target: String) -> Result<(), 
     core.open_project(&id, &target).await.map_err(message)
 }
 #[tauri::command]
+async fn runtime_inspect_offline(
+    core: Core<'_>,
+    offline_folder: String,
+    operation_id: String,
+) -> Result<std::collections::BTreeMap<String, OfflineStatus>, String> {
+    core.runtimes
+        .inspect_offline(PathBuf::from(offline_folder), &operation_id)
+        .await
+        .map_err(message)
+}
+#[tauri::command]
 async fn runtime_install(
     core: Core<'_>,
     id: String,
@@ -338,6 +349,7 @@ pub fn run() {
             project_forget,
             project_prepare,
             project_open,
+            runtime_inspect_offline,
             runtime_install,
             runtime_remove,
             operation_cancel,

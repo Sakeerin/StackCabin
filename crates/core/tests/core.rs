@@ -461,12 +461,26 @@ async fn offline_runtime_checksum_failure_and_incomplete_install_are_recoverable
         source_url: "https://example.invalid/source".into(),
         size: bytes.len() as u64,
     }];
-    std::fs::write(offline.join(&checksum), b"corrupt").unwrap();
+    std::fs::write(offline.join(&checksum), bytes).unwrap();
+    let checks = manager
+        .inspect_offline(offline.clone(), "inspect")
+        .await
+        .unwrap();
+    assert_eq!(checks["fixture-1"], OfflineStatus::Verified);
+    // A successful inspection does not authorize changed bytes at install time.
+    std::fs::write(offline.join(&checksum), vec![0; bytes.len()]).unwrap();
+    let cache = app.store.root.join("downloads").join(&checksum);
+    std::fs::write(&cache, b"stale cache").unwrap();
     assert!(manager
         .install("fixture-1", "bad", Some(offline.clone()))
         .await
         .is_err());
     assert!(!manager.list()[0].installed);
+    assert_eq!(std::fs::read(&cache).unwrap(), b"stale cache");
+    assert_eq!(
+        std::fs::read_dir(cache.parent().unwrap()).unwrap().count(),
+        1
+    );
     let incomplete = app.store.root.join("runtimes/fixture-1");
     std::fs::create_dir_all(&incomplete).unwrap();
     std::fs::write(incomplete.join("partial"), "interrupted installation").unwrap();
@@ -476,11 +490,127 @@ async fn offline_runtime_checksum_failure_and_incomplete_install_are_recoverable
         .await
         .unwrap();
     assert!(manager.list()[0].installed);
+    assert_eq!(std::fs::read(&cache).unwrap(), bytes);
     assert!(!incomplete.join("partial").exists());
     assert_eq!(
         std::fs::read(manager.resolve("fixture", "1.0.0", "fixture").unwrap()).unwrap(),
         bytes
     );
+}
+#[tokio::test]
+async fn offline_inspection_is_read_only_and_uses_only_the_embedded_platform_catalog() {
+    use sha2::{Digest, Sha256};
+    let temp = TempDir::new().unwrap();
+    let pack = temp.path().join("ชุดทดสอบ offline");
+    std::fs::create_dir(&pack).unwrap();
+    let root = temp.path().join("unused-data");
+    let mut manager = runtime::RuntimeManager::new(root.clone(), Arc::new(|_| {}));
+    let fixture = manager.list()[0].artifact.clone();
+    let bytes = b"known bytes";
+    std::fs::write(pack.join("catalog.json"), b"untrusted metadata").unwrap();
+    manager.catalog.artifacts.clear();
+    for id in [
+        "verified",
+        "missing",
+        "wrong-size",
+        "wrong-hash",
+        "unreadable",
+        "other-platform",
+    ] {
+        let mut a = fixture.clone();
+        a.id = id.into();
+        a.sha256 = hex::encode(Sha256::digest(if id == "verified" {
+            bytes.as_slice()
+        } else {
+            id.as_bytes()
+        }));
+        a.size = 0;
+        let file = pack.join(&a.sha256);
+        match id {
+            "other-platform" => a.arch = "foreign".into(),
+            "unreadable" => std::fs::create_dir(file).unwrap(),
+            "missing" => {}
+            "wrong-size" => {
+                a.size = 1;
+                std::fs::write(file, id).unwrap();
+            }
+            _ => std::fs::write(file, bytes).unwrap(),
+        }
+        manager.catalog.artifacts.push(a);
+    }
+    let checks = manager
+        .inspect_offline(pack.clone(), "check")
+        .await
+        .unwrap();
+    assert_eq!(checks.len(), 5);
+    assert_eq!(checks["verified"], OfflineStatus::Verified);
+    assert_eq!(checks["missing"], OfflineStatus::Missing);
+    assert_eq!(checks["wrong-size"], OfflineStatus::Damaged);
+    assert_eq!(checks["wrong-hash"], OfflineStatus::Damaged);
+    assert_eq!(checks["unreadable"], OfflineStatus::Unreadable);
+    assert!(!root.exists());
+    assert_eq!(std::fs::read_dir(&pack).unwrap().count(), 5);
+    assert!(manager
+        .inspect_offline(pack.join("missing"), "absent")
+        .await
+        .is_err());
+    manager.catalog_error = Some("invalid".into());
+    assert!(manager.inspect_offline(pack, "bad-catalog").await.is_err());
+}
+
+#[tokio::test]
+async fn offline_inspection_cancellation_releases_the_operation_and_discards_partial_results() {
+    let temp = TempDir::new().unwrap();
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let tx = std::sync::Mutex::new(Some(tx));
+    let (release, wait) = std::sync::mpsc::channel();
+    let wait = std::sync::Mutex::new(wait);
+    let manager = Arc::new(runtime::RuntimeManager::new(
+        temp.path().join("app"),
+        Arc::new(move |e| {
+            if let Some(tx) = tx.lock().unwrap().take() {
+                tx.send(e.operation_id).unwrap();
+                wait.lock()
+                    .unwrap()
+                    .recv_timeout(std::time::Duration::from_secs(10))
+                    .unwrap();
+            }
+        }),
+    ));
+    let scan = tokio::spawn({
+        let manager = manager.clone();
+        let directory = temp.path().to_owned();
+        async move { manager.inspect_offline(directory, "scan").await }
+    });
+    assert_eq!(rx.await.unwrap(), "scan");
+    manager.cancel("scan").await;
+    release.send(()).unwrap();
+    assert!(scan
+        .await
+        .unwrap()
+        .unwrap_err()
+        .to_string()
+        .contains("cancelled"));
+    assert!(manager
+        .inspect_offline(temp.path().to_owned(), "scan")
+        .await
+        .is_ok());
+}
+
+#[tokio::test]
+#[ignore = "requires a complete offline pack for this build and platform"]
+async fn verify_local_offline_pack_against_embedded_catalog() {
+    let pack = std::env::var_os("STACKCABIN_OFFLINE_DIR").expect("Set STACKCABIN_OFFLINE_DIR");
+    let temp = TempDir::new().unwrap();
+    let manager = runtime::RuntimeManager::new(temp.path().join("app"), Arc::new(|_| {}));
+    let checks = manager
+        .inspect_offline(pack.into(), "verify")
+        .await
+        .unwrap();
+    assert_eq!(checks.len(), manager.list().len());
+    for (id, status) in checks {
+        assert_eq!(status, OfflineStatus::Verified, "{id}");
+    }
 }
 #[tokio::test]
 async fn occupied_port_is_not_taken_from_another_process() {

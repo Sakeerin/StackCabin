@@ -1071,6 +1071,32 @@ main {
 .runtime-card .button.full {
   margin-top: auto;
 }
+.offline-summary {
+  flex-wrap: wrap;
+}
+.offline-summary > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.offline-summary strong,
+.offline-path {
+  color: var(--ink);
+}
+.offline-path {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.offline-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+  color: var(--ink);
+  font-size: 12px;
+}
+.offline-status[data-verified="true"] {
+  color: var(--accent);
+}
 .runtime-card > :nth-last-child(2) {
   margin-bottom: 14px;
 }
