@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **22 December 2026**.
+Development version: **0.1.0**, checked on **24 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -94,6 +94,15 @@ production acceptance gate remains open.
   runtime packs; distributed QA apps exclude E2E plugins. See [QA usage](QA_DESKTOP.md).
 
 ## Current verification
+
+On 24 December, the [Unix QA pack builder](RELEASING.md#internal-unix-runtime-packs)
+assembled Linux x64, macOS Intel and macOS ARM64 runtime packs on Windows.
+All 33 target entries matched the signed base catalog and the retained November
+candidate. Each pack passed a separate receipt, signature and archive check.
+The base catalog still has 32 entries. These checks cover assembly and transfer
+integrity only. Each pack needs a matching QA build before target execution.
+The old Actions producer downloads have expired. A new hosted combined-stack
+run needs fresh reviewed producer artifacts.
 
 In `dbc0188`, the project Logs tab combines literal case-insensitive search
 with filters for status changes, application errors, stdout and stderr. The

@@ -27,7 +27,7 @@ export const catalogFiles = [
   "provenance.json",
 ];
 export const runtimeReceiptFile = "RUNTIME_PACK_RECEIPT.json";
-const inside = (directory, file) => {
+export const inside = (directory, file) => {
   const relative = path.relative(directory, file);
   return (
     !relative ||
@@ -197,6 +197,7 @@ export async function buildOfflinePack({
   platform,
   arch = "x64",
   development = false,
+  qaNativeDirectory,
   offline = false,
   signal,
   onProgress = () => {},
@@ -208,6 +209,11 @@ export async function buildOfflinePack({
     )
   )
     throw new Error("Unsupported offline pack target");
+  if (qaNativeDirectory !== undefined) {
+    if (!development || platform === "windows")
+      throw new Error("Local native archives require a Unix development pack");
+    qaNativeDirectory = await realDirectory(qaNativeDirectory);
+  }
   const parent = await realDirectory(path.dirname(path.resolve(output)));
   output = path.join(parent, path.basename(path.resolve(output)));
   if (await exists(output))
@@ -217,9 +223,9 @@ export async function buildOfflinePack({
   catalogDirectory = await realDirectory(catalogDirectory);
   cache = path.resolve(cache);
   if (
-    [catalogDirectory, cache].some(
-      (input) => inside(input, output) || inside(output, input),
-    )
+    [catalogDirectory, cache, qaNativeDirectory]
+      .filter(Boolean)
+      .some((input) => inside(input, output) || inside(output, input))
   )
     throw new Error("Offline pack output overlaps an input directory");
   const cacheRoot = await realDirectory(cache, true);
@@ -273,7 +279,14 @@ export async function buildOfflinePack({
       operation.throwIfAborted();
       await onProgress({ phase: "archive", artifactId: item.id });
       let cached;
-      if (cacheRoot)
+      // These four builds are reviewed local inputs. Their proposed release
+      // URLs may not exist. Never substitute a network or cache fallback.
+      if (
+        qaNativeDirectory &&
+        ["php", "mariadb", "postgres"].includes(item.component)
+      )
+        cached = path.join(qaNativeDirectory, item.id + ".tar.gz");
+      else if (cacheRoot)
         for (const name of new Set([digest, sha256(item.url)])) {
           const file = path.join(cacheRoot, name);
           if (await exists(file)) {
@@ -324,7 +337,10 @@ export async function buildOfflinePack({
         ),
       );
     const readme = Buffer.from(
-      "StackCabin offline runtime pack\nChoose this folder in Runtimes > Install from offline pack.\nKeep the signed catalog and all archives together. Completion marker: RUNTIME_PACK_RECEIPT.json.\nFramework dependencies are not included.\n" +
+      (qaNativeDirectory
+        ? "StackCabin internal Unix QA runtime pack\nUse only with a QA build compiled with this exact catalog and public key. The normal desktop installer cannot use this pack.\n"
+        : "StackCabin offline runtime pack\nChoose this folder in Runtimes > Install from offline pack.\n") +
+        "Keep the signed catalog and all archives together. Completion marker: RUNTIME_PACK_RECEIPT.json.\nFramework dependencies are not included.\n" +
         (development
           ? "DEVELOPMENT BUILD: clean-machine certification remains pending.\n"
           : ""),
@@ -359,7 +375,7 @@ export async function buildOfflinePack({
       operation,
     );
     complete = true;
-    return { output, receipt };
+    return { output, receipt, receiptSha256: sha256(bytes) };
   } finally {
     if (!complete) await cleanup(destination);
     await cleanup(staging);
@@ -368,12 +384,19 @@ export async function buildOfflinePack({
 
 export async function verifyRuntimeReceipt(
   directory,
-  { platform, arch, artifacts, files },
+  { platform, arch, artifacts, files, developmentMode, receiptSha256 },
 ) {
   const file = path.join(directory, runtimeReceiptFile);
-  if (!(await exists(file))) return { legacy: true };
+  if (!(await exists(file))) {
+    if (receiptSha256 !== undefined)
+      throw new Error("Missing runtime pack completion receipt");
+    return { legacy: true };
+  }
+  const bytes = await control(file);
+  if (receiptSha256 !== undefined && sha256(bytes) !== receiptSha256)
+    throw new Error("Runtime pack receipt checksum mismatch");
   const receipt = JSON.parse(
-    new TextDecoder("utf-8", { fatal: true }).decode(await control(file)),
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
   );
   const ordered = (entries) =>
     [...entries].sort((a, b) => a.file.localeCompare(b.file));
@@ -384,6 +407,8 @@ export async function verifyRuntimeReceipt(
     receipt.platform !== platform ||
     receipt.arch !== arch ||
     typeof receipt.developmentMode !== "boolean" ||
+    (developmentMode !== undefined &&
+      receipt.developmentMode !== developmentMode) ||
     receipt.productionApproved !== false ||
     typeof receipt.createdAt !== "string" ||
     !Number.isFinite(Date.parse(receipt.createdAt)) ||

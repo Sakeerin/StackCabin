@@ -91,7 +91,7 @@ function safeExecutable(value) {
   );
 }
 
-function validateArtifact(item, native = false) {
+export function validateArtifact(item, native = false) {
   if (
     !item ||
     typeof item !== "object" ||

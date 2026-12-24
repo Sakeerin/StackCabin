@@ -77,10 +77,8 @@ jobs:
       - name: Linux keychain dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libsecret-1-dev dbus-x11 gnome-keyring
-      - name: Validate all archives and sign a temporary combined catalog
+      - name: Verify native inputs and assemble the matching offline QA pack
         run: node scripts/prepare-native-stack.mjs
-      - name: Assemble matching offline archives
-        run: node scripts/offline-pack.mjs --dev --platform=${{ matrix.platform }} --arch=${{ matrix.arch }}
       - name: Ephemeral macOS test keychain
         if: runner.os == 'macOS'
         run: |

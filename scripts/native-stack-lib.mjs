@@ -16,6 +16,7 @@ export async function verifyNativeStack(
   arch,
   builds,
   sources,
+  { contentAddressedSources = false } = {},
 ) {
   const verified = [];
   const seen = new Set();
@@ -73,9 +74,11 @@ export async function verifyNativeStack(
       throw new Error(
         `Native provenance does not match reviewed selection: ${id}`,
       );
+    const sourceName = contentAddressedSources
+      ? `source-${source.sourceSha256}.tar.gz`
+      : `${id}-source.tar.gz`;
     if (
-      (await fileSha256(path.join(folder, id + "-source.tar.gz"))) !==
-      source.sourceSha256
+      (await fileSha256(path.join(folder, sourceName))) !== source.sourceSha256
     )
       throw new Error(`Native source archive checksum mismatch: ${id}`);
     const archive = path.join(folder, id + ".tar.gz");

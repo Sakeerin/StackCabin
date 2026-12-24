@@ -1,13 +1,9 @@
 // Changes only an ephemeral CI checkout; the shipping catalog remains unchanged.
-import { readFile, mkdir, copyFile, appendFile } from "node:fs/promises";
+import { readFile, copyFile, appendFile } from "node:fs/promises";
 import path from "node:path";
-import {
-  root,
-  verifyCatalog,
-  saveCatalog,
-  signingKey,
-} from "./catalog-lib.mjs";
-import { verifyNativeStack } from "./native-stack-lib.mjs";
+import { root } from "./catalog-lib.mjs";
+import { buildUnixQaPack } from "../.github/scripts/unix-qa-pack.mjs";
+import { catalogFiles } from "../.github/scripts/offline-runtime-pack.mjs";
 
 if (process.env.GITHUB_ACTIONS !== "true" || !process.env.GITHUB_ENV)
   throw new Error("This helper requires an ephemeral GitHub Actions checkout");
@@ -26,22 +22,19 @@ const { sources } = JSON.parse(
   ),
 );
 const folder = path.join(root, "artifacts/runtimes");
-const native = await verifyNativeStack(folder, platform, arch, builds, sources);
-const { artifacts } = await verifyCatalog();
-const merged = new Map(artifacts.map((a) => [a.id, a]));
-for (const artifact of native) {
-  const existing = merged.get(artifact.id);
-  if (existing && existing.sha256 !== artifact.sha256)
-    throw new Error(`Immutable runtime collision: ${artifact.id}`);
-  merged.set(artifact.id, artifact);
-}
-await saveCatalog([...merged.values()], await signingKey(true), true);
 const offline = path.join(root, `artifacts/offline-${platform}-${arch}`);
-await mkdir(offline, { recursive: true });
-for (const artifact of native)
+await buildUnixQaPack({
+  folder,
+  platform,
+  arch,
+  builds,
+  sources,
+  output: offline,
+});
+for (const file of catalogFiles)
   await copyFile(
-    path.join(folder, artifact.id + ".tar.gz"),
-    path.join(offline, artifact.sha256),
+    path.join(offline, file),
+    path.join(root, "runtime-catalog", file),
   );
 await appendFile(
   process.env.GITHUB_ENV,

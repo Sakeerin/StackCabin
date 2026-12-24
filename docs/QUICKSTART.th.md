@@ -152,16 +152,19 @@ Node.js และเว็บ Static ใช้ catalog ปัจจุบัน�
 
 ## ทดสอบ PHP และฐานข้อมูลบน Linux/macOS ด้วย StackCabin QA
 
-ดาวน์โหลดชุดวันที่ 2 พฤศจิกายนจาก
-[QA build นี้](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
-หรือใช้ workflow **Build Unix QA desktop installers with offline runtimes** เพื่อสร้าง
+[ชุดวันที่ 2 พฤศจิกายน](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
+หมดอายุแล้ว หากต้องการตัวติดตั้งใหม่ ให้สร้างแพ็กเกจ native และปรับ
+`.github/native-test-builds.json` ให้ตรงกับผลที่ตรวจแล้ว จากนั้นรัน
+**Verify the combined native stack** โดยเปิด `package_qa=true`
+นำเลข run ที่สำเร็จและมีชุดทดสอบครบสำหรับระบบที่เลือกไปใส่ใน `source_run` ของ
+**Build Unix QA desktop installers with offline runtimes** เพื่อสร้าง
 **StackCabin QA** พร้อม PHP 8.4/8.5, Node.js 22/24, MariaDB, PostgreSQL และเครื่องมือที่ตรงกัน
-ระบุ `source_run` ของ **Verify the combined native stack** ที่เปิด `package_qa=true`
-และมีชุดทดสอบครบสำหรับระบบที่เลือก ชุดปัจจุบันใช้ producer `41387839639`
-เมื่อแพ็กเกจ native หมดอายุ ให้ build ใหม่และปรับ `.github/native-test-builds.json` ก่อน
 เลือก `linux`, `macos-arm64` หรือ `macos-x64` ให้ตรงกับเครื่อง ไฟล์อยู่ใน Artifact
 ชื่อ `desktop-qa-*` และเก็บไว้ 7 วัน
 งานบน GitHub ใช้ macOS 15 สำหรับทั้งสองสถาปัตยกรรม ส่วน macOS 14 ต้องตรวจบนเครื่องทดสอบที่ดูแลเอง
+
+หากเก็บไฟล์ต้นทางที่ผ่านการตรวจไว้ สามารถ[ประกอบและตรวจชุด runtime ในเครื่อง](RELEASING.md#internal-unix-runtime-packs)
+ได้แม้ไฟล์บน GitHub หมดอายุ ชุดนี้มีเฉพาะ runtime และใช้ได้กับแอป QA ที่สร้างจากแค็ตตาล็อกและกุญแจสาธารณะชุดเดียวกันเท่านั้น
 
 1. ดาวน์โหลด `.tar.gz` พร้อม `.sha256` ตรวจ checksum แล้วแตกไฟล์
 2. ตรวจไฟล์ติดตั้งตาม `installers/SHA256SUMS.txt` จากนั้นติดตั้ง `.deb`/เปิด AppImage

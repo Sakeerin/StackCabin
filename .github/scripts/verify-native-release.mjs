@@ -277,7 +277,7 @@ export async function verifyCandidate(
       .map(({ name, size, sha256 }) => ({ name, size, sha256 }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   };
-  return { directory, base, report };
+  return { directory, base, report, runtimes };
 }
 
 function httpsAssetUrl(value) {

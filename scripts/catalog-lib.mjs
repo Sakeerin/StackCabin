@@ -75,7 +75,12 @@ export async function signingKey(dev) {
     return privateKey;
   }
 }
-export async function saveCatalog(artifacts, key, dev) {
+export async function saveCatalog(
+  artifacts,
+  key,
+  dev,
+  directory = path.join(root, "runtime-catalog"),
+) {
   for (const artifact of artifacts)
     if (!/^[a-f0-9]{64}$/.test(artifact.sha256))
       throw new Error(
@@ -88,7 +93,6 @@ export async function saveCatalog(artifacts, key, dev) {
       2,
     ) + "\n",
   );
-  const directory = path.join(root, "runtime-catalog");
   await mkdir(directory, { recursive: true });
   await writeFile(path.join(directory, "catalog.json"), bytes);
   await writeFile(

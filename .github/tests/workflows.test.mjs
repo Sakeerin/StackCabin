@@ -337,6 +337,18 @@ test("reviewed native selections stay outside desktop resources and reach every 
 });
 
 test("combined stack retains Linux, native ARM/Intel and x64 compatibility coverage", () => {
+  assert.match(
+    workflow("verify-native-stack"),
+    /node scripts\/prepare-native-stack\.mjs/,
+  );
+  assert.doesNotMatch(
+    workflow("verify-native-stack"),
+    /scripts\/offline-pack\.mjs/,
+  );
+  assert.match(
+    workflow("ci"),
+    /node --test \.github\/tests\/unix-qa-pack\.test\.mjs/,
+  );
   const all = matrix("verify-native-stack", "all");
   assert.deepEqual(
     all.map(({ os, arch }) => `${os}/${arch}`).sort(),

@@ -194,6 +194,44 @@ credentials. Its successful `hosted-native-release-verification` artifact record
 which producer and manifest were checked. It neither publishes a release nor signs
 or updates the shipping catalog. An unpublished tag correctly fails this gate.
 
+### Internal Unix runtime packs
+
+For internal testing after Actions artifacts expire, use a complete retained
+candidate with its independently recorded manifest digest. From the repository
+root, choose a new output under an existing directory. Supported targets are
+`linux-x64`, `macos-x64` and `macos-arm64`. For the reviewed November payload run
+
+```sh
+node .github/scripts/unix-qa-pack.mjs --candidate=artifacts/native-transfer-review-20261104/payload --tag=native-candidate-20261104-review --manifest-sha256=710a618ee11e20cf1a6ed50968a2755971541aa4bbe49cb88b9fe41346032f39 --target=linux-x64 --output=artifacts/qa-linux-x64
+```
+
+The builder verifies the candidate, checks producer IDs against
+`.github/native-test-builds.json`, then verifies the four native archives,
+source digests, executable declarations and prior probe results. It reads those
+four archives only from the candidate. Other tools come from the publisher
+cache or the pinned upstream downloads. Use `--offline --cache=/path/to/cache`
+to require local files for all seven remaining tools. A previously verified
+pack for the same target can supply this cache.
+
+Keep the printed receipt SHA-256 separately from the files. After transfer,
+set `RECEIPT_SHA256` to that value and verify before using the pack.
+
+```sh
+node .github/scripts/unix-qa-pack.mjs --verify=artifacts/qa-linux-x64 --target=linux-x64 --receipt-sha256="$RECEIPT_SHA256"
+```
+
+Verification is offline and checks the exact receipt, signed catalog, target,
+development marker and archive sizes and hashes. The receipt covers the four
+catalog files and runtime archives. The README is informational.
+
+Each assembly generates an ephemeral development key and leaves the repository
+catalog untouched. Only a QA executable built with the exact same catalog and
+public key can consume this pack. The command produces no installer or VM
+acceptance executable. For [hosted QA builds](QA_DESKTOP.md), refresh expired
+producer IDs first. The combined workflow uses the same pack builder on the
+four downloaded builds, then copies the verified catalog to its disposable
+checkout before compiling. Neither path publishes assets or approves release.
+
 ### Prepare the unsigned catalog handoff
 
 `.github/scripts/prepare-catalog-proposal.mjs` makes the proposed catalog concrete
