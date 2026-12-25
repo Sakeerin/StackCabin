@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **24 December 2026**.
+Development version: **0.1.0**, checked on **25 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -443,10 +443,10 @@ retains its earlier run-specific verification counts and download history.
 
 | Check                        | Latest evidence and scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cross-platform CI | [Application CI](https://github.com/Sakeerin/StackCabin/actions/runs/51553302800) passed nine jobs on `6311f90`. Both macOS ARM jobs went unassigned on three attempts. Code CI now defaults to macOS 26 on ARM with macOS 15 available by manual dispatch. Packaging still targets macOS 15 runners. |
+| Cross-platform CI | [All 11 jobs](https://github.com/Sakeerin/StackCabin/actions/runs/51711449020) passed on `a2e6216` on the first attempt. [The preceding run](https://github.com/Sakeerin/StackCabin/actions/runs/51620654790) also passed all 11 after the Apple Silicon native job obtained a runner on its fourth attempt. Code CI defaults to macOS 26 on ARM. Packaging still targets macOS 15 runners. |
 | Core/frontend | Windows passed 39 frontend and 83 core tests (five opt-in tests excluded by default), the production frontend build, formatting and core Clippy. The separate real offline archive test also passed. |
-| Desktop | Nine desktop cases, including offline folder selection, and lifecycle checks passed on Windows, both Ubuntu versions and macOS Intel. The OS picker and tray pointer interaction require manual checks. |
-| Native tools | Windows, Ubuntu 22.04/24.04 and macOS Intel passed managed runtime startup and shutdown checks for `6311f90`. Prior [all-target CI](https://github.com/Sakeerin/StackCabin/actions/runs/51548316974) covered the preceding revision. |
+| Desktop | Nine desktop cases, including offline folder selection, and lifecycle checks passed on Windows, both Ubuntu versions and both macOS architectures. The OS picker and tray pointer interaction require manual checks. |
+| Native tools | Windows, Ubuntu 22.04/24.04, macOS Intel and Apple Silicon passed managed runtime installation, HTTP health and shutdown checks on `a2e6216`. |
 | Native transfer checks       | [41803437796](https://github.com/Sakeerin/StackCabin/actions/runs/41803437796): all 109 candidate files passed the retained manifest pin; 40 small evidence files passed 39 checksum records and match independent local assembly. Thirteen corruption/redirect/timeout/cancellation regressions passed on each code-CI target. Full public StackCabin URL verification remains pending publication.                                                                                                               |
 | Unsigned catalog handoff     | [41810673728](https://github.com/Sakeerin/StackCabin/actions/runs/41810673728): the nine-file proposal preserves all 32 signed base entries and adds twelve native records. Both small ZIP digests, eight handoff file hashes, 39 evidence checksums and the 109-file candidate inventory passed independent comparison. The proposal remains review-only; an actual unpublished URL returned HTTP 404 without creating a hosted handoff.                                                                          |
 | Catalog signature checks     | [41958236096](https://github.com/Sakeerin/StackCabin/actions/runs/41958236096): fifteen signing regressions passed on all five code targets using ephemeral keys and synthetic transfer fixtures. They cover exact-byte preservation, separate trust pins, corrupted/incomplete handoffs, wrong keys, CLI secret handling, read-only preflight and destination races. The real retained review-only handoff was rejected before any key access or output creation. No production catalog was signed.               |
@@ -528,6 +528,21 @@ for this rebuild. All five current downloaded installer files matched their
 published checksums.
 
 ## Windows installation and upgrade
+
+On 25 December, the [Windows installer retest](https://github.com/Sakeerin/StackCabin/actions/runs/51711480796)
+used the unchanged 24 December installer and the `a2e6216` probe. All ten
+fresh starts passed. In every run the WebView2 browser was still running
+when the probe terminated the host. The browser exited 203–969 ms after
+the wait began. These measurements cover test teardown only. They do not
+establish the cause of the 24 December error. Tray interaction still needs
+desktop testing.
+
+The [Windows upgrade retest](https://github.com/Sakeerin/StackCabin/actions/runs/51711468007)
+passed both data locations on the first attempt. Each job ran one baseline
+launch and ten consecutive candidate launches. All 22 observed browsers
+were still running when the probe first checked after host exit. They exited
+within 172–938 ms. Both jobs preserved ten projects, five databases, eleven
+tools, settings and 79 file hashes. See [upgrade evidence](UPGRADE_ACCEPTANCE.md#windows-nsis-acceptance).
 
 The [24 December upgrade run](https://github.com/Sakeerin/StackCabin/actions/runs/51553393338)
 upgraded the 22 December installer to an unpublished 0.1.1 candidate from

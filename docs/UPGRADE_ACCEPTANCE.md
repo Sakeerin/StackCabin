@@ -110,6 +110,19 @@ wait in milliseconds. A missing browser, early host exit or shutdown timeout
 fails that launch and aborts the sequence without retrying. This checks process
 lifetime. Interactive rendering and normal tray shutdown still need desktop QA.
 
+On **25 December 2026**, [both upgrade jobs](https://github.com/Sakeerin/StackCabin/actions/runs/51711468007)
+passed on the first attempt with the [24 December installer](https://github.com/Sakeerin/StackCabin/actions/runs/51553359962)
+from `6311f90` and an unpublished 0.1.1 candidate from `a2e6216`.
+Each job verified ten projects and five databases three times, before and
+after the baseline application run and again after ten candidate starts.
+Settings, eleven installed tools and 79 file hashes matched each baseline.
+The reports are in `artifacts/upgrade-evidence-51711468007/`.
+
+| Data location | Baseline wait | Ten candidate waits | Browsers still running at first check |
+| --- | ---: | ---: | ---: |
+| OS default | 407 ms | 187–938 ms | 11 of 11 |
+| Custom path with Thai text and spaces | 485 ms | 172–906 ms | 11 of 11 |
+
 On **22 December 2026**, [both upgrade jobs](https://github.com/Sakeerin/StackCabin/actions/runs/51018943044)
 passed with the [19 December installer](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839)
 from `41123eb` and an unpublished 0.1.1 candidate from `dbc0188`. After ten
