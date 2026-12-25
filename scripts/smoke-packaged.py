@@ -1,7 +1,7 @@
 """Start the normal packaged executable with disposable metadata, without E2E IPC."""
 import argparse
 import json
-from contextlib import closing, nullcontext
+from contextlib import ExitStack, closing, nullcontext
 import os
 from pathlib import Path
 import signal
@@ -148,7 +148,106 @@ def output_tail(stream, limit=6000):
     return stream.read().decode(errors="replace")
 
 
-def verify(application, data_directory=None, use_default_data_directory=False):
+def windows_child_pids(parent, image):
+    """Find only direct children of the probe process, without reading command lines."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Entry(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+            ("pid", wintypes.DWORD), ("heap", ctypes.c_size_t),
+            ("module", wintypes.DWORD), ("threads", wintypes.DWORD),
+            ("parent", wintypes.DWORD), ("priority", wintypes.LONG),
+            ("flags", wintypes.DWORD), ("image", wintypes.WCHAR * 260),
+        ]
+
+    kernel = ctypes.WinDLL("kernel32.dll", use_last_error=True)
+    kernel.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    kernel.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    for function in (kernel.Process32FirstW, kernel.Process32NextW):
+        function.argtypes = [wintypes.HANDLE, ctypes.POINTER(Entry)]
+        function.restype = wintypes.BOOL
+    snapshot = kernel.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if snapshot == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        entry = Entry()
+        entry.dwSize = ctypes.sizeof(entry)
+        pids = []
+        found = kernel.Process32FirstW(snapshot, ctypes.byref(entry))
+        while found:
+            if entry.parent == parent and entry.image.casefold() == image.casefold():
+                pids.append(entry.pid)
+            found = kernel.Process32NextW(snapshot, ctypes.byref(entry))
+        error = ctypes.get_last_error()
+        if error != 18:  # ERROR_NO_MORE_FILES
+            raise ctypes.WinError(error)
+        return pids
+    finally:
+        kernel.CloseHandle(snapshot)
+
+
+def windows_browser_handles(parent, handles, image="msedgewebview2.exe"):
+    """Pin the observed browser processes while the host is still alive."""
+    import ctypes
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32.dll", use_last_error=True)
+    kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel.WaitForSingleObject.restype = wintypes.DWORD
+
+    def exited(handle, timeout_ms):
+        status = kernel.WaitForSingleObject(handle, timeout_ms)
+        if status == 0xFFFFFFFF:
+            raise ctypes.WinError(ctypes.get_last_error())
+        return status == 0
+
+    browsers = {}
+    for pid in windows_child_pids(parent, image):
+        handle = kernel.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE only
+        if not handle:
+            error = ctypes.get_last_error()
+            if error == 87:  # Process disappeared between the snapshot and open.
+                continue
+            raise ctypes.WinError(error)
+        handles.callback(kernel.CloseHandle, handle)
+        if not exited(handle, 0):
+            browsers[pid] = lambda timeout_ms, h=handle: exited(h, timeout_ms)
+    return browsers
+
+
+def observe_webview(child, handles, deadline):
+    """Check once even if metadata initialization used the full startup budget."""
+    while child.poll() is None:
+        with ExitStack() as attempt:
+            browsers = windows_browser_handles(child.pid, attempt)
+            if browsers:
+                handles.enter_context(attempt.pop_all())
+                return browsers
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError("Packaged application did not start a WebView2 browser process")
+        time.sleep(min(0.1, remaining))
+    raise RuntimeError(f"Packaged application exited: {child.returncode}")
+
+
+def wait_for_webview_exit(browsers, timeout=15):
+    """All observed browsers share a single deadline. Never terminate a browser."""
+    start = time.monotonic()
+    pending = [pid for pid, exited in browsers.items() if not exited(0)]
+    for pid in pending:
+        remaining_ms = max(0, int((start + timeout - time.monotonic()) * 1000))
+        if not browsers[pid](remaining_ms):
+            raise RuntimeError(f"WebView2 process {pid} still running {timeout}s after host exit")
+    elapsed_ms = round((time.monotonic() - start) * 1000)
+    print(f"PASS WebView2 shutdown: observed={len(browsers)} pending={len(pending)} wait_ms={elapsed_ms}")
+
+
+def verify(application, data_directory=None, use_default_data_directory=False, *, require_webview=False):
     application = Path(application).resolve(strict=True)
     if not application.is_file():
         raise RuntimeError("An executable file is required")
@@ -160,7 +259,7 @@ def verify(application, data_directory=None, use_default_data_directory=False):
         raise RuntimeError("An existing ten-project preservation fixture is required")
     context = nullcontext(str(existing)) if existing else tempfile.TemporaryDirectory(prefix="stackcabin packaged ทดสอบ ")
     # File-backed output cannot block the app on an unread pipe during startup.
-    with context as directory, tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+    with context as directory, tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr, ExitStack() as handles:
         environment = {key: value for key, value in os.environ.items()
                        if key.upper() != "STACKCABIN_DATA_DIR"}
         if not use_default_data_directory:
@@ -174,6 +273,7 @@ def verify(application, data_directory=None, use_default_data_directory=False):
         child = subprocess.Popen([str(application)], env=environment,
                                  stdout=stdout, stderr=stderr, **launch)
         last_error, observed = None, None
+        browsers = {}
         try:
             database = Path(directory) / "stackcabin.sqlite"
             deadline = time.monotonic() + 45
@@ -202,10 +302,14 @@ def verify(application, data_directory=None, use_default_data_directory=False):
             time.sleep(2)
             if child.poll() is not None:
                 raise RuntimeError("Packaged application exited after initialization")
+            if require_webview:
+                browsers = observe_webview(child, handles, deadline)
             if expected and metadata(database) != expected:
                 raise RuntimeError("Packaged application changed preserved metadata")
             if expected and not has_metadata_handle(child.pid, database):
                 raise RuntimeError("Packaged application released the preserved metadata connection")
+            if child.poll() is not None:
+                raise RuntimeError(f"Packaged application exited: {child.returncode}")
             print("PASS normal packaged application remains alive with "
                   + ("all existing project metadata and settings unchanged" if expected else "real SQLite metadata in a Unicode/spaced directory"))
             if expected:
@@ -233,6 +337,8 @@ def verify(application, data_directory=None, use_default_data_directory=False):
             if failed:
                 print("Packaged stdout tail: " + output_tail(stdout), file=sys.stderr)
                 print("Packaged stderr tail: " + output_tail(stderr), file=sys.stderr)
+        if browsers:
+            wait_for_webview_exit(browsers)
         if expected and metadata(database) != expected:
             raise RuntimeError("Packaged application changed metadata during shutdown")
 
@@ -244,4 +350,4 @@ if __name__ == "__main__":
     parser.add_argument("--use-default-data-directory", action="store_true",
                         help="Check the existing fixture without overriding the application's OS default path")
     args = parser.parse_args()
-    verify(args.application, args.data_directory, args.use_default_data_directory)
+    verify(args.application, args.data_directory, args.use_default_data_directory, require_webview=os.name == "nt")

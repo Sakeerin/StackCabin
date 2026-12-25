@@ -1,6 +1,6 @@
 import importlib.util
 import json
-from contextlib import closing
+from contextlib import closing, ExitStack
 import io
 from pathlib import Path
 import socket
@@ -9,7 +9,7 @@ import tarfile
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import hashlib
 import os
 import sqlite3
@@ -209,6 +209,83 @@ class NativeReleasePinsTests(unittest.TestCase):
 
 
 class PackagedMetadataTests(unittest.TestCase):
+    def test_webview_required_even_when_metadata_consumed_the_startup_budget(self):
+        child = Mock(pid=55)
+        child.poll.return_value = None
+        with ExitStack() as handles, patch.object(packaged_smoke, "windows_browser_handles", return_value={}) as find:
+            with self.assertRaisesRegex(RuntimeError, "did not start a WebView2"):
+                packaged_smoke.observe_webview(child, handles, deadline=0)
+            find.assert_called_once()
+
+    def test_webview_observation_releases_stale_handles_before_next_snapshot(self):
+        child = Mock(pid=55)
+        child.poll.return_value = None
+        closed = []
+        browser = {82: Mock()}
+
+        def snapshot(pid, handles):
+            self.assertEqual(pid, 55)
+            handles.callback(closed.append, len(closed))
+            return browser if closed else {}
+
+        with ExitStack() as handles, patch.object(packaged_smoke, "windows_browser_handles", side_effect=snapshot), \
+                patch.object(packaged_smoke.time, "monotonic", return_value=0), patch.object(packaged_smoke.time, "sleep"):
+            self.assertIs(packaged_smoke.observe_webview(child, handles, deadline=1), browser)
+            self.assertEqual(closed, [0])
+        self.assertEqual(closed, [0, 1])
+
+    def test_application_exit_during_webview_startup_fails_immediately(self):
+        child = Mock(pid=55, returncode=101)
+        child.poll.side_effect = [None, 101]
+        with ExitStack() as handles, patch.object(packaged_smoke, "windows_browser_handles", return_value={}), \
+                patch.object(packaged_smoke.time, "monotonic", return_value=0), patch.object(packaged_smoke.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "exited: 101"):
+                packaged_smoke.observe_webview(child, handles, deadline=45)
+
+    def test_webview_shutdown_has_one_deadline_for_all_observed_browsers(self):
+        calls = []
+
+        def check(pid, timeout):
+            calls.append((pid, timeout))
+            return pid == 1 or timeout > 0
+
+        browsers = {pid: lambda timeout, pid=pid: check(pid, timeout) for pid in [1, 2, 3]}
+        output = io.StringIO()
+        with patch.object(packaged_smoke.time, "monotonic", side_effect=[0, 1, 4, 5]), \
+                patch.object(packaged_smoke.sys, "stdout", output):
+            packaged_smoke.wait_for_webview_exit(browsers, timeout=6)
+        self.assertEqual(calls, [(1, 0), (2, 0), (3, 0), (2, 5000), (3, 2000)])
+        self.assertIn("observed=3 pending=2 wait_ms=5000", output.getvalue())
+
+    def test_webview_shutdown_reports_a_stuck_browser_without_retrying(self):
+        with self.assertRaisesRegex(RuntimeError, "WebView2 process 73 still running"):
+            packaged_smoke.wait_for_webview_exit({73: lambda _: False}, timeout=0)
+
+    @unittest.skipUnless(os.name == "nt", "Windows process handles")
+    def test_windows_browser_handle_waits_only_for_direct_children_and_never_kills_them(self):
+        # A real Python child stands in for the browser, without opening a WebView.
+        with subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read(1)"],
+                              stdin=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW) as child:
+            try:
+                image = Path(sys.executable).name
+                with ExitStack() as handles:
+                    self.assertNotIn(child.pid, packaged_smoke.windows_child_pids(child.pid, image))
+                    self.assertNotIn(child.pid, packaged_smoke.windows_child_pids(os.getpid(), "msedgewebview2.exe"))
+                    found = packaged_smoke.windows_browser_handles(os.getpid(), handles, image.upper())
+                    self.assertIn(child.pid, found)
+                    observed = {child.pid: found[child.pid]}
+                    with self.assertRaisesRegex(RuntimeError, "still running"):
+                        packaged_smoke.wait_for_webview_exit(observed, timeout=0)
+                    self.assertIsNone(child.poll())
+                    child.stdin.write(b"x")
+                    child.stdin.flush()
+                    packaged_smoke.wait_for_webview_exit(observed, timeout=5)
+                    self.assertEqual(child.wait(timeout=5), 0)
+            finally:
+                if child.poll() is None:
+                    child.terminate()
+                    child.wait(timeout=5)
+
     def test_verbose_startup_cannot_block_on_unread_output_pipes(self):
         real_popen = subprocess.Popen
         application = """import os, sqlite3, sys, time

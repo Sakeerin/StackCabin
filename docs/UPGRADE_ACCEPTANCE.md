@@ -101,6 +101,15 @@ and catalog private keys. The candidate installers are not published.
 
 ## Windows NSIS acceptance
 
+For each Windows launch the packaged probe requires a live WebView2 browser
+directly parented by the application within the startup check. It keeps
+wait-only handles to those processes and stops only the application it launched.
+After the host exits, the browsers have a shared 15 seconds to finish. The log
+records the number observed, how many were still running at host exit and the
+wait in milliseconds. A missing browser, early host exit or shutdown timeout
+fails that launch and aborts the sequence without retrying. This checks process
+lifetime. Interactive rendering and normal tray shutdown still need desktop QA.
+
 On **22 December 2026**, [both upgrade jobs](https://github.com/Sakeerin/StackCabin/actions/runs/51018943044)
 passed with the [19 December installer](https://github.com/Sakeerin/StackCabin/actions/runs/50445593839)
 from `41123eb` and an unpublished 0.1.1 candidate from `dbc0188`. After ten
