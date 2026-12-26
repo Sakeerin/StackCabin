@@ -77,7 +77,10 @@ jobs:
       - name: Linux keychain dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libsecret-1-dev dbus-x11 gnome-keyring
-      - name: Verify native inputs and assemble the matching offline QA pack
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Assemble the verified QA pack and exercise it on native hosts
         run: node scripts/prepare-native-stack.mjs
       - name: Ephemeral macOS test keychain
         if: runner.os == 'macOS'

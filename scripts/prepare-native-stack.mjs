@@ -1,5 +1,6 @@
 // Changes only an ephemeral CI checkout; the shipping catalog remains unchanged.
 import { readFile, copyFile, appendFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { root } from "./catalog-lib.mjs";
 import { buildUnixQaPack } from "../.github/scripts/unix-qa-pack.mjs";
@@ -23,7 +24,7 @@ const { sources } = JSON.parse(
 );
 const folder = path.join(root, "artifacts/runtimes");
 const offline = path.join(root, `artifacts/offline-${platform}-${arch}`);
-await buildUnixQaPack({
+const { receiptSha256 } = await buildUnixQaPack({
   folder,
   platform,
   arch,
@@ -31,6 +32,21 @@ await buildUnixQaPack({
   sources,
   output: offline,
 });
+// Keep the trusted base catalog intact until the standalone probe completes.
+// Rosetta jobs use the cross-target Rust harness below instead.
+if (arch === process.arch) {
+  execFileSync(
+    "python",
+    [
+      "-B",
+      path.join(root, "scripts/smoke_unix_pack.py"),
+      offline,
+      "--receipt-sha256",
+      receiptSha256,
+    ],
+    { stdio: "inherit" },
+  );
+}
 for (const file of catalogFiles)
   await copyFile(
     path.join(offline, file),

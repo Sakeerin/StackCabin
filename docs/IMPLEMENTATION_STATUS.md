@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **25 December 2026**.
+Development version: **0.1.0**, checked on **26 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -109,9 +109,20 @@ assembled Linux x64, macOS Intel and macOS ARM64 runtime packs on Windows.
 All 33 target entries matched the signed base catalog and the retained November
 candidate. Each pack passed a separate receipt, signature and archive check.
 The base catalog still has 32 entries. These checks cover assembly and transfer
-integrity only. Each pack needs a matching QA build before target execution.
+integrity only. Each desktop test needs a matching QA build.
 The old Actions producer downloads have expired. A new hosted combined-stack
 run needs fresh reviewed producer artifacts.
+
+On 26 December, the [standalone Unix probe](RELEASING.md#internal-unix-runtime-packs)
+ran the retained Linux x64 pack twice on Ubuntu 24.04.1 under WSL2. Both
+ordinary-user runs used a new network namespace with loopback as its only
+interface. All eleven entries passed, including Node 22 and 24 concurrently
+behind Caddy, PHP 8.4.27 and 8.5.12 through FastCGI with SQLite, MariaDB
+12.3.3 and PostgreSQL 18.6 with separate project accounts and logical
+dump/restore. The second run is recorded in `artifacts/unix-qa-linux-20261226.log`.
+The two macOS packs still need this execution check on matching hardware.
+This probe exercises binaries directly. Desktop, OS keychain and clean Ubuntu
+machine acceptance remain separate.
 
 In `dbc0188`, the project Logs tab combines literal case-insensitive search
 with filters for status changes, application errors, stdout and stderr. The

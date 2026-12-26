@@ -224,9 +224,33 @@ Verification is offline and checks the exact receipt, signed catalog, target,
 development marker and archive sizes and hashes. The receipt covers the four
 catalog files and runtime archives. The README is informational.
 
+To exercise the runtime binaries without a desktop build, run the following
+from a trusted checkout as an ordinary user on the matching Unix architecture.
+Use Python 3.12 and the receipt digest saved separately at assembly time.
+Allow space for a private copy of the archives and their extracted files.
+
+```sh
+python3 -B scripts/smoke_unix_pack.py artifacts/qa-linux-x64 --receipt-sha256 "$RECEIPT_SHA256"
+```
+
+The probe checks the receipt and stages its files in a temporary directory.
+The Node 24 archive must match the digest in the checkout's base catalog.
+That Node executable runs the same verifier shown above before any other
+runtime starts. The probe checks the package managers, CA bundle, simultaneous
+Node 22 and 24 routes through Caddy, both PHP-FPM branches with SQLite, and
+MariaDB and PostgreSQL account creation, queries and dump/restore. The test
+uses temporary data and loopback listeners. To prove disconnected operation,
+run it inside a separate environment with only loopback networking enabled.
+The script leaves the host's network settings alone.
+
+The combined-stack workflow runs this probe before exchanging catalogs on
+native hosts. The Rosetta job continues to use the x64 Rust acceptance harness.
+Desktop installation, credential-store integration and clean-machine testing
+remain separate checks.
+
 Each assembly generates an ephemeral development key and leaves the repository
-catalog untouched. Only a QA executable built with the exact same catalog and
-public key can consume this pack. The command produces no installer or VM
+catalog untouched. A QA desktop or core harness must be built with that same
+catalog and public key to consume the pack. The command produces no installer or VM
 acceptance executable. For [hosted QA builds](QA_DESKTOP.md), refresh expired
 producer IDs first. The combined workflow uses the same pack builder on the
 four downloaded builds, then copies the verified catalog to its disposable

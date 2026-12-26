@@ -19,6 +19,7 @@ import urllib.error
 from source_download import download_verified
 
 import native_runtime_smoke as smoke
+import smoke_unix_pack as unix_pack
 import linux_runtime_sources as linux_sources
 
 spec = importlib.util.spec_from_file_location("native_builder", Path(__file__).with_name("build-native-runtime.py"))
@@ -30,6 +31,76 @@ installer_spec.loader.exec_module(installer_checksums)
 packaged_spec = importlib.util.spec_from_file_location("packaged_smoke", Path(__file__).with_name("smoke-packaged.py"))
 packaged_smoke = importlib.util.module_from_spec(packaged_spec)
 packaged_spec.loader.exec_module(packaged_smoke)
+
+
+class UnixPackTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.source = self.root / "incoming"
+        self.source.mkdir()
+        self.destination = self.root / "private copy ทดสอบ"
+        self.payload = b"qa bytes"
+        self.digest = hashlib.sha256(self.payload).hexdigest()
+        self.original = self.source / self.digest
+        self.original.write_bytes(self.payload)
+
+    def receipt(self, name=None):
+        raw = json.dumps({"platform": "linux", "arch": "x64", "developmentMode": True,
+                          "files": [{"file": name or self.digest, "bytes": len(self.payload),
+                                     "sha256": self.digest}]}).encode()
+        (self.source / unix_pack.RECEIPT).write_bytes(raw)
+        return hashlib.sha256(raw).hexdigest()
+
+    def stage(self, pin, target=("linux", "x64")):
+        unix_pack.stage_pack(self.source, self.destination, target, pin)
+
+    def test_private_copy_is_independent_of_subsequent_source_changes(self):
+        self.stage(self.receipt())
+        self.original.write_bytes(b"replaced")
+        self.assertEqual((self.destination / self.digest).read_bytes(), self.payload)
+
+    def test_receipt_and_host_checked_before_copying(self):
+        pin = self.receipt()
+        with self.assertRaisesRegex(RuntimeError, "receipt checksum"):
+            self.stage("0" * 64)
+        with self.assertRaisesRegex(RuntimeError, "this host"):
+            self.stage(pin, ("macos", "arm64"))
+        self.assertFalse(self.destination.exists())
+
+    def test_qa_receipt_cannot_name_a_path_outside_the_pack(self):
+        with self.assertRaisesRegex(RuntimeError, "payload name"):
+            self.stage(self.receipt("../outside"))
+        self.assertFalse((self.root / "outside").exists())
+
+    def test_same_length_corruption_is_rejected(self):
+        pin = self.receipt()
+        self.original.write_bytes(b"badbytes")
+        with self.assertRaisesRegex(RuntimeError, "checksum mismatch"):
+            self.stage(pin)
+
+    def test_bootstrap_name_must_itself_match_archive_bytes(self):
+        digest = "0" * 64
+        self.original.rename(self.source / digest)
+        with self.assertRaisesRegex(RuntimeError, "checksum mismatch"):
+            self.stage(self.receipt(digest))
+
+    def test_extraction_refuses_a_parent_path(self):
+        archive = self.root / "runtime.tar.gz"
+        with tarfile.open(archive, "w:gz") as package:
+            package.addfile(tarfile.TarInfo("../outside"))
+        with self.assertRaises(tarfile.FilterError):
+            unix_pack.extract(archive, self.destination, 1)
+        self.assertFalse((self.root / "outside").exists())
+
+    def test_bootstrap_must_have_a_single_root(self):
+        archive = self.root / "runtime.tar.gz"
+        with tarfile.open(archive, "w:gz") as package:
+            for name in ("one/bin/node", "two/bin/node"):
+                package.addfile(tarfile.TarInfo(name))
+        with self.assertRaisesRegex(RuntimeError, "single runtime root"):
+            unix_pack.extract(archive, self.destination, 1)
 
 
 class LinuxSourceTests(unittest.TestCase):
