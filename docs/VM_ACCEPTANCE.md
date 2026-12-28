@@ -61,11 +61,11 @@ hosted Windows runner. Use the following files to pair the kit with a VM test:
 To prepare all three ZIPs on a machine with Python 3.11+ and authenticated
 GitHub CLI access, supply the **VM tool run ID first** and the **offline bundle
 run ID second**. Both must be successful StackCabin runs on `main` with
-unexpired artifacts. For example, the 24 December set can be fetched while
+unexpired artifacts. For example, the 28 December set can be fetched while
 the original installer is available:
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py 'D:/QA/StackCabin kit' --fetch 51555593152 51555183795
+python .github/scripts/verify-windows-vm-kit.py 'D:/QA/StackCabin kit' --fetch 52321472423 52320549972
 ```
 
 The command reads the original installer run from the verified VM tool ZIP,
