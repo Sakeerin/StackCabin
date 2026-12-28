@@ -31,6 +31,8 @@ export type RuntimeInfo = { artifact: RuntimeArtifact, installed: boolean, requi
 
 export type OfflineStatus = "verified" | "missing" | "damaged" | "unreadable";
 
+export type OfflineExport = { folder: string | null, checks: { [key in string]?: OfflineStatus }, };
+
 export type Settings = { language: string, theme: string, closeToTray: boolean, proxyPort: number, };
 
 export type Diagnostic = { id: string, title: string, status: string, detail: string, };

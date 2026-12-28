@@ -1085,6 +1085,19 @@ main {
 .offline-path {
   overflow-wrap: anywhere;
   font-size: 12px;
+  user-select: text;
+}
+.export-summary summary {
+  cursor: pointer;
+  margin-top: 6px;
+  color: var(--ink);
+}
+.export-entry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-top: 4px;
 }
 .offline-status {
   display: flex;

@@ -94,6 +94,17 @@ async fn project_open(core: Core<'_>, id: String, target: String) -> Result<(), 
     core.open_project(&id, &target).await.map_err(message)
 }
 #[tauri::command]
+async fn runtime_export_offline(
+    core: Core<'_>,
+    parent: String,
+    operation_id: String,
+) -> Result<OfflineExport, String> {
+    core.runtimes
+        .export_offline(PathBuf::from(parent), &operation_id)
+        .await
+        .map_err(message)
+}
+#[tauri::command]
 async fn runtime_inspect_offline(
     core: Core<'_>,
     offline_folder: String,
@@ -350,6 +361,7 @@ pub fn run() {
             project_prepare,
             project_open,
             runtime_inspect_offline,
+            runtime_export_offline,
             runtime_install,
             runtime_remove,
             operation_cancel,

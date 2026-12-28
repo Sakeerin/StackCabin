@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **26 December 2026**.
+Development version: **0.1.0**, checked on **28 December 2026**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -94,6 +94,16 @@ production acceptance gate remains open.
   runtime packs; distributed QA apps exclude E2E plugins. See [QA usage](QA_DESKTOP.md).
 
 ## Current verification
+
+The Runtimes page can export verified archives from the local download cache.
+The app stages the copies under the selected parent and publishes a new folder
+only after verification finishes. Missing, nonregular and damaged files are
+reported individually. Cancellation and an empty cache leave no output folder.
+The desktop test checks the exported folder through the receiving IPC command.
+Native CI exercises installation into a fresh data directory with unreachable
+HTTP and HTTPS proxies and then checks the running projects. This covers the
+available development catalog, including Composer archive transfer on Unix.
+Running Composer still requires PHP.
 
 Offline runtime inspection uses the application's signed catalog for the current
 platform. Missing, damaged and unreadable files cannot be selected for install.

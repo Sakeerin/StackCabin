@@ -63,6 +63,7 @@ import type {
   AppEvent,
   DatabaseEngine,
   Diagnostic,
+  OfflineExport,
   BackupInfo,
   Preset,
   ProcessState,
@@ -200,6 +201,7 @@ export default function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const [wizard, setWizard] = useState<Wizard | null>(null);
   const [offline, setOffline] = useState<OfflinePack | null>(null);
+  const [exported, setExported] = useState<OfflineExport | null>(null);
   const [setupReview, setSetupReview] = useState<{
     project: Project;
     mode: "runtimes" | "dependencies";
@@ -702,6 +704,20 @@ export default function App() {
                   offline={offline}
                   onInspect={inspectOffline}
                   onClear={() => setOffline(null)}
+                  exported={exported}
+                  onDismissExport={() => setExported(null)}
+                  onExport={() =>
+                    operation(
+                      t("exportingOffline"),
+                      async (id) => {
+                        const parent = await pickDirectory();
+                        if (!parent) return;
+                        setExported(null);
+                        setExported(await api.exportOffline(parent, id));
+                      },
+                      true,
+                    )
+                  }
                   t={t}
                   busy={busy}
                   onProject={(id) => {
@@ -1349,6 +1365,9 @@ function RuntimesPage({
   offline,
   onInspect,
   onClear,
+  exported,
+  onExport,
+  onDismissExport,
 }: {
   snapshot: Snapshot;
   t: T;
@@ -1359,8 +1378,14 @@ function RuntimesPage({
   offline: OfflinePack | null;
   onInspect: (folder?: string) => void;
   onClear: () => void;
+  exported: OfflineExport | null;
+  onExport: () => void;
+  onDismissExport: () => void;
 }) {
   const [filter, setFilter] = useState("all");
+  const exportedCount = Object.values(exported?.checks ?? {}).filter(
+    (status) => status === "verified",
+  ).length;
   const verifiedCount = snapshot.runtimes.filter(
     (r) => offline?.checks?.[r.artifact.id] === "verified",
   ).length;
@@ -1400,12 +1425,55 @@ function RuntimesPage({
         <button
           className="button secondary"
           disabled={busy || !snapshot.runtimes.length}
+          onClick={onExport}
+        >
+          <Upload size={16} />
+          {t("exportOffline")}
+        </button>
+        <button
+          className="button secondary"
+          disabled={busy || !snapshot.runtimes.length}
           onClick={() => onInspect()}
         >
           <FolderOpen size={16} />
           {t("offline")}
         </button>
       </PageHeading>
+      {exported && (
+        <div className="inline-alert info offline-summary export-summary">
+          <Package size={17} />
+          <div>
+            <strong role="status">
+              {exported.folder
+                ? `${t("exportedOffline")} · ${exportedCount}/${snapshot.runtimes.length}`
+                : t("exportEmpty")}
+            </strong>
+            {exported.folder && (
+              <div className="offline-path">{exported.folder}</div>
+            )}
+            {t(exported.folder ? "exportHelp" : "exportEmptyHelp")}
+            <details>
+              <summary>{t("exportDetails")}</summary>
+              {snapshot.runtimes.map(({ artifact }) => (
+                <div key={artifact.id} className="export-entry">
+                  <span>
+                    {names[artifact.component] || artifact.component}{" "}
+                    {artifact.version}
+                  </span>
+                  <span>{offlineLabel(t, exported.checks[artifact.id])}</span>
+                </div>
+              ))}
+            </details>
+          </div>
+          <button
+            className="text-button"
+            onClick={onDismissExport}
+            aria-label={t("close")}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
       {offline && (
         <div className="inline-alert info offline-summary">
           <Folder size={17} />

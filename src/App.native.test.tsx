@@ -41,6 +41,7 @@ vi.mock("./lib/api", async (original) => ({
     prepare: vi.fn(),
     install: vi.fn(),
     inspectOffline: vi.fn(),
+    exportOffline: vi.fn(),
     remove: vi.fn(),
     logs: vi.fn().mockResolvedValue([]),
     queryDatabase: vi.fn(),
@@ -96,6 +97,77 @@ function catalogRuntime(component: string, version: string): RuntimeInfo {
     diskBytes: 0,
   };
 }
+
+it("exports a partial cache without changing the selected offline install folder", async () => {
+  const node = catalogRuntime("node", "24.1.0");
+  const php = catalogRuntime("php", "8.4.1");
+  const parent = "D:/ชุด ทดสอบ";
+  const folder = parent + "/StackCabin-windows-x64-example";
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    runtimes: [node, php],
+  });
+  vi.mocked(pickDirectory)
+    .mockResolvedValueOnce("D:/source")
+    .mockResolvedValueOnce(parent);
+  vi.mocked(api.inspectOffline).mockResolvedValueOnce({
+    [node.artifact.id]: "verified",
+  });
+  vi.mocked(api.exportOffline).mockResolvedValueOnce({
+    folder,
+    checks: { [node.artifact.id]: "verified", [php.artifact.id]: "damaged" },
+  });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Runtimes" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Install from offline pack" }),
+  );
+  await screen.findByText("Offline packages verified · 1/2");
+  const button = screen.getByRole("button", { name: "Export cached runtimes" });
+  await waitFor(() => expect(button).toBeEnabled());
+  fireEvent.click(button);
+  expect(
+    await screen.findByText("Runtimes exported · 1/2"),
+  ).toBeInTheDocument();
+  expect(api.exportOffline).toHaveBeenCalledExactlyOnceWith(
+    parent,
+    expect.any(String),
+  );
+  expect(screen.getByText(folder)).toBeInTheDocument();
+  fireEvent.click(screen.getByText("Show file status"));
+  expect(screen.getByText("Size or checksum mismatch")).toBeVisible();
+  expect(screen.getByText("D:/source")).toBeInTheDocument();
+  expect(api.install).not.toHaveBeenCalled();
+  expect(api.inspectOffline).toHaveBeenCalledTimes(1);
+});
+
+it("handles a cancelled export picker and an empty cache", async () => {
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    runtimes: [catalogRuntime("node", "24.1.0")],
+  });
+  vi.mocked(pickDirectory)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce("D:/output");
+  vi.mocked(api.exportOffline).mockResolvedValueOnce({
+    folder: null,
+    checks: { "node-24.1.0": "missing" },
+  });
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Runtimes" }));
+  const button = screen.getByRole("button", { name: "Export cached runtimes" });
+  fireEvent.click(button);
+  await waitFor(() => expect(button).toBeEnabled());
+  expect(api.exportOffline).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  expect(
+    await screen.findByText("No verified downloads to export"),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(
+    screen.queryByText("No verified downloads to export"),
+  ).not.toBeInTheDocument();
+});
 
 it("restricts installs to checked offline files, clears stale results on failure and lets users switch back", async () => {
   const node = catalogRuntime("node", "24.1.0");

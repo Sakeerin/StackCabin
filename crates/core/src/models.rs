@@ -174,6 +174,12 @@ pub enum OfflineStatus {
     Unreadable,
 }
 
+#[derive(Debug, Serialize, TS)]
+pub struct OfflineExport {
+    pub folder: Option<String>,
+    pub checks: BTreeMap<String, OfflineStatus>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Catalog {

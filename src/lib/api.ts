@@ -5,6 +5,7 @@ import type {
   BackupInfo,
   DatabaseEngine,
   Diagnostic,
+  OfflineExport,
   OfflineStatus,
   Preset,
   Project,
@@ -68,6 +69,8 @@ export const api = {
       offlineFolder,
       operationId,
     }),
+  exportOffline: (parent: string, operationId: string) =>
+    call<OfflineExport>("runtime_export_offline", { parent, operationId }),
   install: (
     id: string,
     operationId: string,

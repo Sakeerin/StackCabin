@@ -1,5 +1,5 @@
 use super::{RuntimeManager, ARCH, MAX_DOWNLOAD, PLATFORM};
-use crate::models::{event, OfflineStatus, RuntimeArtifact};
+use crate::models::{event, OfflineExport, OfflineStatus, RuntimeArtifact};
 use anyhow::{ensure, Context, Result};
 use sha2::{Digest, Sha256};
 use std::{
@@ -81,12 +81,7 @@ fn stream_archive(
 }
 
 impl RuntimeManager {
-    pub async fn inspect_offline(
-        &self,
-        folder: PathBuf,
-        operation: &str,
-    ) -> Result<BTreeMap<String, OfflineStatus>> {
-        let activity = self.operations.begin(operation)?;
+    fn offline_artifacts(&self) -> Result<Vec<RuntimeArtifact>> {
         let artifacts: Vec<_> = self
             .catalog
             .artifacts
@@ -98,6 +93,86 @@ impl RuntimeManager {
             self.catalog_error.is_none() && !artifacts.is_empty(),
             "No verified runtime catalog for this platform"
         );
+        Ok(artifacts)
+    }
+
+    pub async fn export_offline(&self, parent: PathBuf, operation: &str) -> Result<OfflineExport> {
+        let activity = self.operations.begin(operation)?;
+        let artifacts = self.offline_artifacts()?;
+        let sink = self.sink.clone();
+        let root = self.root.clone();
+        let operation = operation.to_owned();
+        let _guard = tokio::select! {
+            biased;
+            _ = activity.token().cancelled() => anyhow::bail!("Export cancelled"),
+            guard = self.install_lock.lock() => guard,
+        };
+        tokio::task::spawn_blocking(move || {
+            let token = activity.token();
+            let parent = dunce::canonicalize(parent)?;
+            let root = dunce::canonicalize(root)?;
+            ensure!(
+                parent.is_dir() && !parent.starts_with(&root),
+                "Choose a destination outside StackCabin application data"
+            );
+            let cache = root.join("downloads");
+            ensure!(
+                fs::symlink_metadata(&cache)?.is_dir(),
+                "Invalid runtime cache"
+            );
+            let staging = tempfile::Builder::new()
+                .prefix(".stackcabin-export-")
+                .tempdir_in(&parent)?;
+            let mut checks = BTreeMap::new();
+            for (index, artifact) in artifacts.iter().enumerate() {
+                ensure!(!token.is_cancelled(), "Export cancelled");
+                // Write only verified cache bytes. Installed directories may contain user changes.
+                let mut file = tempfile::NamedTempFile::new_in(staging.path())?;
+                let status = stream_archive(&cache, artifact, token, &mut file)
+                    .with_context(|| format!("Could not export {}", artifact.id))?;
+                let destination = staging.path().join(&artifact.sha256);
+                if status == OfflineStatus::Verified && !destination.try_exists()? {
+                    file.as_file().sync_all()?;
+                    file.persist_noclobber(destination)?;
+                }
+                checks.insert(artifact.id.clone(), status);
+                sink(event(
+                    "progress",
+                    &operation,
+                    &artifact.id,
+                    "Exporting offline runtimes",
+                    Some(100.0 * (index + 1) as f64 / artifacts.len() as f64),
+                ));
+            }
+            ensure!(!token.is_cancelled(), "Export cancelled");
+            let folder = if checks.values().any(|s| *s == OfflineStatus::Verified) {
+                let destination = parent.join(format!(
+                    "StackCabin-{PLATFORM}-{ARCH}-{}",
+                    uuid::Uuid::new_v4().simple()
+                ));
+                let name = destination
+                    .to_str()
+                    .context("Invalid export path")?
+                    .to_owned();
+                fs::rename(staging.path(), &destination)
+                    .context("Could not publish offline runtime folder")?;
+                let _ = staging.keep();
+                Some(name)
+            } else {
+                None
+            };
+            Ok(OfflineExport { folder, checks })
+        })
+        .await?
+    }
+
+    pub async fn inspect_offline(
+        &self,
+        folder: PathBuf,
+        operation: &str,
+    ) -> Result<BTreeMap<String, OfflineStatus>> {
+        let activity = self.operations.begin(operation)?;
+        let artifacts = self.offline_artifacts()?;
         let sink = self.sink.clone();
         let operation = operation.to_owned();
         tokio::task::spawn_blocking(move || {

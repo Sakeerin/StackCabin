@@ -183,6 +183,19 @@ Project setup requires every uninstalled runtime to pass the check. Installation
 verifies the bytes again before updating the cache. Package managers may still
 need network access for project dependencies.
 
+To reuse downloads on another machine, choose **Runtimes > Export cached
+runtimes** and select a destination outside the app data directory. StackCabin
+creates a new folder containing only cached archives that match the signed
+catalog for this OS and architecture. Expand **Show file status** to see
+which versions were included or skipped. Previously removed tools may still
+have cached archives. An empty cache produces no folder.
+
+Copy the entire new folder to a matching machine and choose **Install from
+offline pack** there. The receiving app rechecks each archive against its
+own catalog. Exporting leaves your current install source unchanged. The
+folder excludes the desktop installer, project files, credentials, databases
+and npm/Composer dependencies.
+
 The output must be a new folder, even if an existing folder is empty. To retain
 an earlier pack and assemble only from cached archives, use an existing parent
 directory and a new output name:

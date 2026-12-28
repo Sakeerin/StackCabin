@@ -160,7 +160,35 @@ async fn main() -> Result<()> {
         })
         .cloned()
         .collect();
-    let offline = std::env::var_os("STACKCABIN_OFFLINE_DIR").map(PathBuf::from);
+    let offline = if let Some(source) = std::env::var_os("STACKCABIN_EXPORT_SOURCE") {
+        anyhow::ensure!(
+            std::env::var_os("STACKCABIN_OFFLINE_DIR").is_none()
+                && std::env::var_os("STACKCABIN_PUBLISHER_CACHE").is_none()
+                && !requirements.is_empty()
+                && core.runtimes.list().iter().all(|r| !r.installed)
+                && root.join("app-data/downloads").read_dir()?.next().is_none(),
+            "Export acceptance requires an empty destination with no other archive source"
+        );
+        let original =
+            stackcabin_core::runtime::RuntimeManager::new(source.into(), Arc::new(|_| {}));
+        let export = original.export_offline(root.clone(), "export").await?;
+        for artifact in &requirements {
+            anyhow::ensure!(
+                export.checks.get(&artifact.id) == Some(&OfflineStatus::Verified),
+                "Missing verified export for {}",
+                artifact.id
+            );
+        }
+        println!(
+            "PASS exported {} verified archives into a fresh workspace",
+            requirements.len()
+        );
+        Some(PathBuf::from(
+            export.folder.context("Empty offline export")?,
+        ))
+    } else {
+        std::env::var_os("STACKCABIN_OFFLINE_DIR").map(PathBuf::from)
+    };
     if let Some(folder) = &offline {
         let checks = core
             .runtimes

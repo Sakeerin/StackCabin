@@ -498,6 +498,139 @@ async fn offline_runtime_checksum_failure_and_incomplete_install_are_recoverable
     );
 }
 #[tokio::test]
+async fn offline_export_transfers_only_verified_platform_archives_into_a_new_folder() {
+    use sha2::{Digest, Sha256};
+    let temp = TempDir::new().unwrap();
+    let app = core(&temp);
+    let cache = app.store.root.join("downloads");
+    let parent = temp.path().join("โฟลเดอร์ test");
+    std::fs::create_dir(&parent).unwrap();
+    let mut manager = runtime::RuntimeManager::new(app.store.root.clone(), Arc::new(|_| {}));
+    let fixture = manager.list()[0].artifact.clone();
+    manager.catalog.artifacts.clear();
+    for id in [
+        "valid",
+        "duplicate",
+        "missing",
+        "damaged",
+        "foreign",
+        "unreadable",
+    ] {
+        let mut a = fixture.clone();
+        a.id = id.into();
+        let bytes = if id == "duplicate" {
+            b"valid".as_slice()
+        } else {
+            id.as_bytes()
+        };
+        a.sha256 = hex::encode(Sha256::digest(bytes));
+        a.size = bytes.len() as u64;
+        a.archive = "file".into();
+        a.executables = BTreeMap::from([("tool".into(), "bin/tool".into())]);
+        let path = cache.join(&a.sha256);
+        if id == "foreign" {
+            a.arch = "foreign".into();
+        }
+        match id {
+            "missing" => {}
+            "damaged" => std::fs::write(path, b"changed").unwrap(),
+            "unreadable" => std::fs::create_dir(path).unwrap(),
+            _ => std::fs::write(path, bytes).unwrap(),
+        }
+        manager.catalog.artifacts.push(a);
+    }
+    std::fs::write(cache.join(".env"), b"secret").unwrap();
+    std::fs::write(parent.join("existing"), b"keep").unwrap();
+    assert!(manager
+        .export_offline(cache.clone(), "nested")
+        .await
+        .is_err());
+    let exported = manager
+        .export_offline(parent.clone(), "transfer")
+        .await
+        .unwrap();
+    assert_eq!(exported.checks.len(), 5);
+    assert_eq!(exported.checks["valid"], OfflineStatus::Verified);
+    assert_eq!(exported.checks["duplicate"], OfflineStatus::Verified);
+    assert_eq!(exported.checks["damaged"], OfflineStatus::Damaged);
+    assert_eq!(exported.checks["missing"], OfflineStatus::Missing);
+    assert_eq!(exported.checks["unreadable"], OfflineStatus::Unreadable);
+    let output = std::path::PathBuf::from(exported.folder.unwrap());
+    assert_eq!(std::fs::read_dir(&output).unwrap().count(), 1);
+    let next = TempDir::new().unwrap();
+    let next_app = core(&next);
+    let mut receiver = runtime::RuntimeManager::new(next_app.store.root.clone(), Arc::new(|_| {}));
+    receiver.catalog = manager.catalog.clone();
+    receiver
+        .install("valid", "install", Some(output.clone()))
+        .await
+        .unwrap();
+    assert!(receiver.is_installed(&manager.catalog.artifacts[0]));
+    let second = manager
+        .export_offline(parent.clone(), "again")
+        .await
+        .unwrap();
+    assert_ne!(Some(output.to_str().unwrap()), second.folder.as_deref());
+    assert_eq!(std::fs::read(parent.join("existing")).unwrap(), b"keep");
+}
+
+#[tokio::test]
+async fn offline_export_publishes_nothing_on_empty_cache_or_cancellation() {
+    let temp = TempDir::new().unwrap();
+    let app = core(&temp);
+    let parent = temp.path().join("empty");
+    std::fs::create_dir(&parent).unwrap();
+    let result = app
+        .runtimes
+        .export_offline(parent.clone(), "empty")
+        .await
+        .unwrap();
+    assert!(result.folder.is_none());
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let tx = std::sync::Mutex::new(Some(tx));
+    let (release, wait) = std::sync::mpsc::channel();
+    let wait = std::sync::Mutex::new(wait);
+    let mut manager = runtime::RuntimeManager::new(
+        app.store.root.clone(),
+        Arc::new(move |_| {
+            if let Some(tx) = tx.lock().unwrap().take() {
+                tx.send(()).unwrap();
+                wait.lock()
+                    .unwrap()
+                    .recv_timeout(std::time::Duration::from_secs(10))
+                    .unwrap();
+            }
+        }),
+    );
+    let mut artifact = manager.list()[0].artifact.clone();
+    use sha2::{Digest, Sha256};
+    artifact.sha256 = hex::encode(Sha256::digest(b"content"));
+    artifact.size = 7;
+    std::fs::write(
+        app.store.root.join("downloads").join(&artifact.sha256),
+        b"content",
+    )
+    .unwrap();
+    manager.catalog.artifacts = vec![artifact];
+    let manager = Arc::new(manager);
+    let export = tokio::spawn({
+        let parent = parent.clone();
+        let manager = manager.clone();
+        async move { manager.export_offline(parent, "export").await }
+    });
+    rx.await.unwrap();
+    manager.cancel("export").await;
+    release.send(()).unwrap();
+    assert!(export
+        .await
+        .unwrap()
+        .unwrap_err()
+        .to_string()
+        .contains("cancelled"));
+    assert_eq!(std::fs::read_dir(parent).unwrap().count(), 0);
+}
+
+#[tokio::test]
 async fn offline_inspection_is_read_only_and_uses_only_the_embedded_platform_catalog() {
     use sha2::{Digest, Sha256};
     let temp = TempDir::new().unwrap();

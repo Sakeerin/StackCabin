@@ -474,6 +474,37 @@ describe("StackCabin native desktop", () => {
     );
     await $("nav button:nth-child(1)").click();
   });
+
+  it("exports downloaded archives and checks them again through desktop IPC", async function () {
+    this.timeout(180000);
+    const { runtimes } = await invoke("snapshot");
+    const caddy = runtimes.find((r) => r.artifact.component === "caddy");
+    assert.ok(caddy);
+    if (!caddy.installed) {
+      await invokeLong("runtime_install", {
+        id: caddy.artifact.id,
+        operationId: randomUUID(),
+        offlineFolder: process.env.STACKCABIN_E2E_OFFLINE ?? null,
+      });
+    }
+    await $("nav button:nth-child(3)").click();
+    const parent = process.env.STACKCABIN_E2E_PROJECTS;
+    await browser.execute((value) => {
+      sessionStorage.setItem("stackcabin:e2e:next-folder", value);
+    }, parent);
+    await $("button=Export cached runtimes").click();
+    const output = $(".export-summary .offline-path");
+    await output.waitForDisplayed({ timeout: 90000 });
+    const folder = await output.getText();
+    assert.equal(path.dirname(folder), path.resolve(parent));
+    const checks = await invokeLong("runtime_inspect_offline", {
+      offlineFolder: folder,
+      operationId: randomUUID(),
+    });
+    assert.equal(checks[caddy.artifact.id], "verified");
+    await $(".export-summary button").click();
+    await $("nav button:first-child").click();
+  });
 });
 
 if (process.env.STACKCABIN_E2E_QA === "1" && process.env.STACKCABIN_E2E_OFFLINE)
