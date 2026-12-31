@@ -116,6 +116,18 @@ async fn runtime_inspect_offline(
         .map_err(message)
 }
 #[tauri::command]
+async fn runtime_install_offline_batch(
+    core: Core<'_>,
+    offline_folder: String,
+    ids: Vec<String>,
+    operation_id: String,
+) -> Result<(), String> {
+    core.runtimes
+        .install_offline_batch(PathBuf::from(offline_folder), ids, &operation_id)
+        .await
+        .map_err(message)
+}
+#[tauri::command]
 async fn runtime_install(
     core: Core<'_>,
     id: String,
@@ -363,6 +375,7 @@ pub fn run() {
             runtime_inspect_offline,
             runtime_export_offline,
             runtime_install,
+            runtime_install_offline_batch,
             runtime_remove,
             operation_cancel,
             database_attach,

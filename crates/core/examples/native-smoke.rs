@@ -160,7 +160,8 @@ async fn main() -> Result<()> {
         })
         .cloned()
         .collect();
-    let offline = if let Some(source) = std::env::var_os("STACKCABIN_EXPORT_SOURCE") {
+    let export_source = std::env::var_os("STACKCABIN_EXPORT_SOURCE");
+    let offline = if let Some(source) = &export_source {
         anyhow::ensure!(
             std::env::var_os("STACKCABIN_OFFLINE_DIR").is_none()
                 && std::env::var_os("STACKCABIN_PUBLISHER_CACHE").is_none()
@@ -206,21 +207,37 @@ async fn main() -> Result<()> {
             "Verified {} selected offline runtime files",
             requirements.len()
         );
+        if export_source.is_some() {
+            let ids = requirements.iter().map(|a| a.id.clone()).collect();
+            core.runtimes
+                .install_offline_batch(folder.clone(), ids, "batch")
+                .await?;
+            anyhow::ensure!(
+                requirements.iter().all(|a| core.runtimes.is_installed(a)),
+                "Batch did not install every selected runtime"
+            );
+            println!(
+                "PASS installed {} verified runtimes in one offline batch",
+                requirements.len()
+            );
+        }
     }
     for artifact in requirements {
-        println!("Installing {}", artifact.id);
-        if let Ok(cache) = std::env::var("STACKCABIN_PUBLISHER_CACHE") {
-            use sha2::{Digest, Sha256};
-            let key = hex::encode(Sha256::digest(artifact.url.as_bytes()));
-            let source = PathBuf::from(cache).join(key);
-            let destination = root.join("app-data/downloads").join(&artifact.sha256);
-            if source.is_file() && !destination.exists() {
-                std::fs::copy(source, destination)?;
+        if export_source.is_none() {
+            println!("Installing {}", artifact.id);
+            if let Ok(cache) = std::env::var("STACKCABIN_PUBLISHER_CACHE") {
+                use sha2::{Digest, Sha256};
+                let key = hex::encode(Sha256::digest(artifact.url.as_bytes()));
+                let source = PathBuf::from(cache).join(key);
+                let destination = root.join("app-data/downloads").join(&artifact.sha256);
+                if source.is_file() && !destination.exists() {
+                    std::fs::copy(source, destination)?;
+                }
             }
+            core.runtimes
+                .install(&artifact.id, &artifact.id, offline.clone())
+                .await?;
         }
-        core.runtimes
-            .install(&artifact.id, &artifact.id, offline.clone())
-            .await?;
         if ["php", "node", "mariadb", "postgres"].contains(&artifact.component.as_str()) {
             let tool = match artifact.component.as_str() {
                 "mariadb" => "mariadbd",

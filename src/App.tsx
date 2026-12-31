@@ -76,6 +76,7 @@ import type {
 } from "./lib/types";
 import { translator, type T } from "./lib/i18n";
 import { SetupReview } from "./components/SetupReview";
+import { OfflineInstallDialog } from "./components/OfflineInstallDialog";
 import { ProjectLogs } from "./components/ProjectLogs";
 import { useProjectPlan } from "./lib/useProjectPlan";
 import {
@@ -358,11 +359,33 @@ export default function App() {
       true,
     );
   }
+  async function installBatch(pack: OfflinePack, ids: string[]) {
+    if (!ids.length) return;
+    if (ids.some((id) => pack.checks?.[id] !== "verified"))
+      throw new Error(t("offlineBlocked"));
+    const id = crypto.randomUUID();
+    setTask({
+      id,
+      title: t("offlineInstalling"),
+      progress: 0,
+      cancellable: true,
+    });
+    try {
+      await api.installOfflineBatch(pack.folder, ids, id);
+      setNotice(`${t("offlineInstalled")} · ${ids.length}`);
+    } catch (error) {
+      // A later archive may have changed. Preserve the source, but require a new scan.
+      setOffline((current) =>
+        current === pack ? { folder: pack.folder, checks: null } : current,
+      );
+      await refresh();
+      throw error;
+    }
+  }
   async function setupRuntimes(plan: ProjectPlan) {
     // Validate the entire plan before the first installation can mutate disk.
     const ids = runtimeInstallations(plan);
-    if (missingOfflineTools(plan, offline).length)
-      throw new Error(t("offlineBlocked"));
+    if (offline) return installBatch(offline, ids);
     for (const artifactId of ids) {
       const required = plan.requirements.find(
         (r) => r.artifactId === artifactId,
@@ -374,7 +397,7 @@ export default function App() {
         progress: 0,
         cancellable: true,
       });
-      await api.install(artifactId, id, offline?.folder ?? null);
+      await api.install(artifactId, id, null);
     }
   }
   async function saveSettings(settings: Settings) {
@@ -703,6 +726,7 @@ export default function App() {
                   snapshot={snapshot}
                   offline={offline}
                   onInspect={inspectOffline}
+                  onBatch={(pack, ids) => run(() => installBatch(pack, ids))}
                   onClear={() => setOffline(null)}
                   exported={exported}
                   onDismissExport={() => setExported(null)}
@@ -1364,6 +1388,7 @@ function RuntimesPage({
   onRemove,
   offline,
   onInspect,
+  onBatch,
   onClear,
   exported,
   onExport,
@@ -1377,12 +1402,17 @@ function RuntimesPage({
   onRemove: (runtime: RuntimeInfo) => void;
   offline: OfflinePack | null;
   onInspect: (folder?: string) => void;
+  onBatch: (pack: OfflinePack, ids: string[]) => void;
   onClear: () => void;
   exported: OfflineExport | null;
   onExport: () => void;
   onDismissExport: () => void;
 }) {
   const [filter, setFilter] = useState("all");
+  const [reviewBatch, setReviewBatch] = useState(false);
+  const available = snapshot.runtimes.filter(
+    (r) => !r.installed && offline?.checks?.[r.artifact.id] === "verified",
+  );
   const exportedCount = Object.values(exported?.checks ?? {}).filter(
     (status) => status === "verified",
   ).length;
@@ -1488,6 +1518,16 @@ function RuntimesPage({
             <div className="offline-path">{offline.folder}</div>
             {t("offlineHelp")}
           </div>
+          {available.length > 0 && (
+            <button
+              className="button primary"
+              disabled={busy}
+              onClick={() => setReviewBatch(true)}
+            >
+              <Download size={15} />
+              {t("offlineReview")} ({available.length})
+            </button>
+          )}
           <button
             className="text-button"
             disabled={busy}
@@ -1499,6 +1539,22 @@ function RuntimesPage({
             {t("offlineClear")}
           </button>
         </div>
+      )}
+      {reviewBatch && offline && (
+        <OfflineInstallDialog
+          folder={offline.folder}
+          choices={available.map(({ artifact }) => ({
+            id: artifact.id,
+            label: `${names[artifact.component] || artifact.component} ${artifact.version}`,
+            size: formatBytes(artifact.size),
+          }))}
+          t={t}
+          onClose={() => setReviewBatch(false)}
+          onInstall={(ids) => {
+            setReviewBatch(false);
+            onBatch(offline, ids);
+          }}
+        />
       )}
       <div className="filter-bar">
         <div className="tabs compact">

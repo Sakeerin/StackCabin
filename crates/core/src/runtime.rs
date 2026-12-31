@@ -415,7 +415,7 @@ impl RuntimeManager {
                 guard = self.install_lock.lock() => guard,
             };
             anyhow::ensure!(!token.is_cancelled(), "Installation cancelled");
-            self.install_inner(&artifact, operation, token, offline)
+            self.install_inner(&artifact, operation, token, offline, 90.0)
                 .await
         }
         .await;
@@ -437,6 +437,7 @@ impl RuntimeManager {
         operation: &str,
         token: &CancellationToken,
         offline: Option<PathBuf>,
+        extraction_progress: f64,
     ) -> Result<()> {
         let destination = self.root.join("runtimes").join(&artifact.id);
         if self.receipt_valid(artifact, &destination) {
@@ -507,7 +508,7 @@ impl RuntimeManager {
             operation,
             &artifact.id,
             "Verifying and extracting",
-            Some(90.0),
+            Some(extraction_progress),
         ));
         let staging = self
             .root

@@ -71,6 +71,16 @@ export const api = {
     }),
   exportOffline: (parent: string, operationId: string) =>
     call<OfflineExport>("runtime_export_offline", { parent, operationId }),
+  installOfflineBatch: (
+    offlineFolder: string,
+    ids: string[],
+    operationId: string,
+  ) =>
+    call<void>("runtime_install_offline_batch", {
+      offlineFolder,
+      ids,
+      operationId,
+    }),
   install: (
     id: string,
     operationId: string,

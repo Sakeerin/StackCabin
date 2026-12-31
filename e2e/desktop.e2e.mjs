@@ -2,7 +2,14 @@ import { browser, $, $$ } from "@wdio/globals";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { readFile, writeFile, unlink, mkdtemp, rmdir } from "node:fs/promises";
+import {
+  copyFile,
+  readFile,
+  writeFile,
+  unlink,
+  mkdtemp,
+  rmdir,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { invoke, invokeLong } from "./ipc.mjs";
 describe("StackCabin native desktop", () => {
@@ -504,6 +511,69 @@ describe("StackCabin native desktop", () => {
     assert.equal(checks[caddy.artifact.id], "verified");
     await $(".export-summary button").click();
     await $("nav button:first-child").click();
+  });
+
+  it("reviews and installs two verified offline tools in one desktop operation", async function () {
+    this.timeout(180000);
+    const { runtimes, dataDirectory } = await invoke("snapshot");
+    const tools = runtimes.filter(({ artifact }) =>
+      ["pnpm", "yarn"].includes(artifact.component),
+    );
+    assert.equal(tools.length, 2);
+    const folder = await mkdtemp(path.join(tmpdir(), "StackCabin ชุดติดตั้ง "));
+    const copies = [];
+    try {
+      for (const { artifact, installed } of tools) {
+        if (!installed) {
+          await invokeLong("runtime_install", {
+            id: artifact.id,
+            operationId: randomUUID(),
+            offlineFolder: process.env.STACKCABIN_E2E_OFFLINE ?? null,
+          });
+        }
+        const file = path.join(folder, artifact.sha256);
+        await copyFile(
+          path.join(dataDirectory, "downloads", artifact.sha256),
+          file,
+        );
+        copies.push(file);
+        await invoke("runtime_remove", { id: artifact.id });
+      }
+      await $("nav button:nth-child(3)").click();
+      await browser.execute((value) => {
+        sessionStorage.setItem("stackcabin:e2e:next-folder", value);
+      }, folder);
+      await $("button=Install from offline pack").click();
+      const choose = $(".offline-summary .button.primary");
+      await choose.waitForClickable();
+      await browser.waitUntil(async () =>
+        (await choose.getText()).includes("(2)"),
+      );
+      await choose.click();
+      await $("dialog.offline-install").waitForDisplayed();
+      assert.equal(
+        (await $$("dialog .offline-choices input:checked")).length,
+        2,
+      );
+      await $("dialog.offline-install .button.primary").click();
+      await browser.waitUntil(
+        async () => {
+          const state = await invoke("snapshot");
+          return tools.every(({ artifact }) =>
+            state.runtimes.some(
+              (item) => item.artifact.id === artifact.id && item.installed,
+            ),
+          );
+        },
+        { timeout: 90000 },
+      );
+      await $("button=Use downloads").waitForClickable();
+      await $("button=Use downloads").click();
+      await $("nav button:first-child").click();
+    } finally {
+      for (const file of copies) await unlink(file);
+      await rmdir(folder);
+    }
   });
 });
 

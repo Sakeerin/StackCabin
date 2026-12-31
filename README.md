@@ -177,7 +177,12 @@ from offline pack**. It must match the catalog embedded in the application.
 StackCabin checks the files for your platform against the app's signed hashes
 without installing or downloading anything. Each card distinguishes a verified
 file, a missing file, a size/hash mismatch and a file that cannot be read.
-After replacing files, choose **Check again**. The selection also applies to
+Use **Choose runtimes** to review all verified versions that are still missing
+on this machine. Select the ones you want and choose **Install selected**.
+StackCabin checks every selected file again before installing the first tool.
+If a later copy fails or you cancel, completed installations remain available.
+Replace any damaged files and choose **Check again** to retry the remaining
+versions. The offline folder also applies to
 **Set up runtimes** in projects until you choose **Use downloads** or quit.
 Project setup requires every uninstalled runtime to pass the check. Installation
 verifies the bytes again before updating the cache. Package managers may still

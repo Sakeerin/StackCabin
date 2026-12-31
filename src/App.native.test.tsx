@@ -40,6 +40,8 @@ vi.mock("./lib/api", async (original) => ({
     saveProject: vi.fn(),
     prepare: vi.fn(),
     install: vi.fn(),
+    installOfflineBatch: vi.fn(),
+    cancel: vi.fn(),
     inspectOffline: vi.fn(),
     exportOffline: vi.fn(),
     remove: vi.fn(),
@@ -226,6 +228,97 @@ it("restricts installs to checked offline files, clears stale results on failure
   );
 });
 
+it("only offers verified uninstalled runtimes and submits exactly the reviewed selection", async () => {
+  const node = catalogRuntime("node", "24.1.0");
+  const php = catalogRuntime("php", "8.5.1");
+  const caddy = { ...catalogRuntime("caddy", "2.1.0"), installed: true };
+  const yarn = catalogRuntime("yarn", "1.2.3");
+  const folder = "D:/ทดสอบ offline";
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    runtimes: [node, php, caddy, yarn],
+  });
+  vi.mocked(pickDirectory).mockResolvedValueOnce(folder);
+  vi.mocked(api.inspectOffline).mockResolvedValueOnce({
+    [node.artifact.id]: "verified",
+    [php.artifact.id]: "verified",
+    [caddy.artifact.id]: "verified",
+    [yarn.artifact.id]: "damaged",
+  });
+  vi.mocked(api.installOfflineBatch).mockResolvedValueOnce(undefined);
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Runtimes" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Install from offline pack" }),
+  );
+  const choose = await screen.findByRole("button", {
+    name: "Choose runtimes (2)",
+  });
+  await waitFor(() => expect(choose).toBeEnabled());
+  fireEvent.click(choose);
+  const review = within(screen.getByRole("dialog"));
+  expect(review.getAllByRole("checkbox")).toHaveLength(2);
+  expect(review.getByText(folder)).toBeVisible();
+  fireEvent.click(review.getByRole("button", { name: "Clear selection" }));
+  expect(
+    review.getByRole("button", { name: "Install selected (0)" }),
+  ).toBeDisabled();
+  fireEvent.click(review.getByRole("button", { name: "Select all" }));
+  fireEvent.click(review.getByRole("checkbox", { name: "PHP 8.5.1" }));
+  expect(api.installOfflineBatch).not.toHaveBeenCalled();
+  fireEvent.click(review.getByRole("button", { name: "Install selected (1)" }));
+  expect(await screen.findByText("Offline runtimes ready · 1")).toBeVisible();
+  expect(api.installOfflineBatch).toHaveBeenCalledExactlyOnceWith(
+    folder,
+    [node.artifact.id],
+    expect.any(String),
+  );
+  expect(api.install).not.toHaveBeenCalled();
+});
+
+it("cancels the whole offline batch and requires a recheck without switching to downloads", async () => {
+  const node = catalogRuntime("node", "22.1.0");
+  const php = catalogRuntime("php", "8.4.1");
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    runtimes: [node, php],
+  });
+  vi.mocked(pickDirectory).mockResolvedValueOnce("D:/offline");
+  vi.mocked(api.inspectOffline).mockResolvedValueOnce({
+    [node.artifact.id]: "verified",
+    [php.artifact.id]: "verified",
+  });
+  let reject!: (reason: Error) => void;
+  vi.mocked(api.installOfflineBatch).mockImplementationOnce(
+    () =>
+      new Promise<void>((_, fail) => {
+        reject = fail;
+      }),
+  );
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Runtimes" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Install from offline pack" }),
+  );
+  const choose = await screen.findByRole("button", {
+    name: "Choose runtimes (2)",
+  });
+  await waitFor(() => expect(choose).toBeEnabled());
+  fireEvent.click(choose);
+  fireEvent.click(screen.getByRole("button", { name: "Install selected (2)" }));
+  const [, ids, operationId] = vi.mocked(api.installOfflineBatch).mock.calls[0];
+  expect(ids).toEqual([node.artifact.id, php.artifact.id]);
+  fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  expect(api.cancel).toHaveBeenCalledWith(operationId);
+  reject(new Error("Installation cancelled"));
+  await screen.findByText("Installation cancelled");
+  expect(screen.queryByRole("button", { name: /Choose runtimes/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Check again" })).toBeEnabled();
+  for (const button of screen.getAllByRole("button", { name: "Install" }))
+    expect(button).toBeDisabled();
+  expect(api.install).not.toHaveBeenCalled();
+});
+
 it("carries the selected folder into project review and blocks partial setup until rechecked", async () => {
   const project = databaseProject("offline-shop");
   const runtimes = [
@@ -275,6 +368,7 @@ it("carries the selected folder into project review and blocks partial setup unt
   expect(await blocked.findByText("File missing")).toBeInTheDocument();
   expect(blocked.getByRole("button", { name: "Continue" })).toBeDisabled();
   expect(api.install).not.toHaveBeenCalled();
+  expect(api.installOfflineBatch).not.toHaveBeenCalled();
   await click("Cancel");
   await click("Runtimes");
   await click("Check again");
@@ -282,19 +376,14 @@ it("carries the selected folder into project review and blocks partial setup unt
   const ready = await review();
   expect(await ready.findByText(folder)).toBeInTheDocument();
   await click("Continue");
-  await waitFor(() => expect(api.install).toHaveBeenCalledTimes(2));
-  expect(api.install).toHaveBeenNthCalledWith(
-    1,
-    node,
-    expect.any(String),
-    folder,
+  await waitFor(() =>
+    expect(api.installOfflineBatch).toHaveBeenCalledExactlyOnceWith(
+      folder,
+      [node, caddy],
+      expect.any(String),
+    ),
   );
-  expect(api.install).toHaveBeenNthCalledWith(
-    2,
-    caddy,
-    expect.any(String),
-    folder,
-  );
+  expect(api.install).not.toHaveBeenCalled();
 });
 
 it("shows which projects need a runtime and removes only an unused installed version", async () => {

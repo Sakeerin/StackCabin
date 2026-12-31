@@ -3,7 +3,7 @@ use crate::models::{event, OfflineExport, OfflineStatus, RuntimeArtifact};
 use anyhow::{ensure, Context, Result};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashSet},
     fs::{self, OpenOptions},
     io::{self, Read, Write},
     path::{Path, PathBuf},
@@ -164,6 +164,82 @@ impl RuntimeManager {
             Ok(OfflineExport { folder, checks })
         })
         .await?
+    }
+
+    /// One cancellable operation covers preflight and every selected install.
+    /// Completed runtimes remain usable if a later installation is interrupted.
+    pub async fn install_offline_batch(
+        &self,
+        folder: PathBuf,
+        ids: Vec<String>,
+        operation: &str,
+    ) -> Result<()> {
+        let activity = self.operations.begin(operation)?;
+        let token = activity.token();
+        let catalog = self.offline_artifacts()?;
+        ensure!(
+            !ids.is_empty() && ids.len() <= catalog.len(),
+            "Invalid offline selection"
+        );
+        let mut seen = HashSet::new();
+        let mut selected = Vec::new();
+        for id in ids {
+            let item = catalog
+                .iter()
+                .find(|item| item.id == id)
+                .context("Runtime not available for this platform")?;
+            ensure!(seen.insert(id), "Duplicate offline selection");
+            selected.push(item.clone());
+        }
+        let _guard = tokio::select! {
+            biased;
+            _ = token.cancelled() => anyhow::bail!("Installation cancelled"),
+            guard = self.install_lock.lock() => guard,
+        };
+        selected.retain(|item| !self.is_installed(item));
+        let count = selected.len() as f64;
+        // Check the whole selection before changing the cache or installing anything.
+        // install_inner also verifies the bytes it actually copies from removable media.
+        let source = folder.clone();
+        let check_token = token.clone();
+        let sink = self.sink.clone();
+        let check_id = operation.to_owned();
+        let selected = tokio::task::spawn_blocking(move || -> Result<_> {
+            for (index, item) in selected.iter().enumerate() {
+                ensure!(!check_token.is_cancelled(), "Installation cancelled");
+                let status = stream_archive(&source, item, &check_token, io::sink())
+                    .with_context(|| format!("Cannot read {}", item.id))?;
+                ensure!(
+                    status == OfflineStatus::Verified,
+                    "Offline check failed for {}: {status:?}",
+                    item.id
+                );
+                sink(event(
+                    "progress",
+                    &check_id,
+                    &item.id,
+                    "Checking offline runtime",
+                    Some(30.0 * (index + 1) as f64 / count),
+                ));
+            }
+            Ok(selected)
+        })
+        .await??;
+        for (index, item) in selected.iter().enumerate() {
+            ensure!(!token.is_cancelled(), "Installation cancelled");
+            let progress = 30.0 + 70.0 * (index as f64 + 0.5) / count;
+            self.install_inner(item, operation, token, Some(folder.clone()), progress)
+                .await
+                .with_context(|| format!("Could not install {}", item.id))?;
+            (self.sink)(event(
+                "complete",
+                operation,
+                &item.id,
+                "Installed and verified",
+                Some(30.0 + 70.0 * (index + 1) as f64 / count),
+            ));
+        }
+        Ok(())
     }
 
     pub async fn inspect_offline(

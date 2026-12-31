@@ -497,6 +497,144 @@ async fn offline_runtime_checksum_failure_and_incomplete_install_are_recoverable
         bytes
     );
 }
+fn offline_batch_fixture(
+    manager: &mut runtime::RuntimeManager,
+    pack: &std::path::Path,
+) -> Vec<String> {
+    use sha2::{Digest, Sha256};
+    let fixture = manager.list()[0].artifact.clone();
+    let ids: Vec<String> = ["first", "second"].map(String::from).into();
+    manager.catalog.artifacts = ids
+        .iter()
+        .map(|id| {
+            let mut item = fixture.clone();
+            item.id = id.clone();
+            item.archive = "file".into();
+            item.executables = BTreeMap::from([("tool".into(), "bin/tool".into())]);
+            item.size = id.len() as u64;
+            item.sha256 = hex::encode(Sha256::digest(id.as_bytes()));
+            std::fs::write(pack.join(&item.sha256), id).unwrap();
+            item
+        })
+        .collect();
+    ids
+}
+
+#[tokio::test]
+async fn offline_batch_preflights_every_selection_before_installing_and_skips_installed() {
+    let temp = TempDir::new().unwrap();
+    let app = core(&temp);
+    let pack = temp.path().join("ชุดทดสอบ offline");
+    std::fs::create_dir(&pack).unwrap();
+    let mut manager = runtime::RuntimeManager::new(app.store.root.clone(), Arc::new(|_| {}));
+    let ids = offline_batch_fixture(&mut manager, &pack);
+    for selection in [
+        vec![],
+        vec!["first".into(), "absent".into()],
+        vec!["second".into(), "second".into()],
+    ] {
+        assert!(manager
+            .install_offline_batch(pack.clone(), selection, "batch")
+            .await
+            .is_err());
+    }
+    let second = pack.join(&manager.catalog.artifacts[1].sha256);
+    std::fs::write(&second, b"broken").unwrap();
+    let error = manager
+        .install_offline_batch(pack.clone(), ids.clone(), "batch")
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("second"));
+    for folder in ["downloads", "runtimes", "staging"] {
+        assert_eq!(
+            std::fs::read_dir(app.store.root.join(folder))
+                .unwrap()
+                .count(),
+            0
+        );
+    }
+    std::fs::write(&second, b"second").unwrap();
+    manager
+        .install_offline_batch(pack.clone(), ids.clone(), "batch")
+        .await
+        .unwrap();
+    assert!(manager.list().iter().all(|r| r.installed));
+    std::fs::remove_file(second).unwrap();
+    manager
+        .install_offline_batch(pack, ids, "already-installed")
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn offline_batch_rechecks_bytes_changed_after_preflight() {
+    use sha2::{Digest, Sha256};
+    let temp = TempDir::new().unwrap();
+    let app = core(&temp);
+    let first = hex::encode(Sha256::digest(b"first"));
+    let source = temp.path().join(&first);
+    let cached = app.store.root.join("downloads").join(&first);
+    std::fs::write(&cached, b"first").unwrap();
+    let mut manager = runtime::RuntimeManager::new(
+        app.store.root.clone(),
+        Arc::new(move |event| {
+            if event.progress == Some(30.0) {
+                std::fs::write(&source, b"other").unwrap();
+            }
+        }),
+    );
+    let ids = offline_batch_fixture(&mut manager, temp.path());
+    let error = manager
+        .install_offline_batch(temp.path().to_owned(), ids, "changed")
+        .await
+        .unwrap_err();
+    assert!(error.to_string().contains("first"));
+    assert_eq!(std::fs::read(cached).unwrap(), b"first");
+    assert!(manager.list().iter().all(|r| !r.installed));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn offline_batch_cancel_keeps_completed_tools_and_never_starts_the_next() {
+    let temp = TempDir::new().unwrap();
+    let app = core(&temp);
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let tx = std::sync::Mutex::new(Some(tx));
+    let (release, wait) = std::sync::mpsc::channel();
+    let wait = std::sync::Mutex::new(wait);
+    let mut manager = runtime::RuntimeManager::new(
+        app.store.root.clone(),
+        Arc::new(move |event| {
+            if event.kind == "complete" {
+                if let Some(tx) = tx.lock().unwrap().take() {
+                    tx.send(event.operation_id).unwrap();
+                    wait.lock()
+                        .unwrap()
+                        .recv_timeout(std::time::Duration::from_secs(10))
+                        .unwrap();
+                }
+            }
+        }),
+    );
+    let ids = offline_batch_fixture(&mut manager, temp.path());
+    let manager = Arc::new(manager);
+    let handle = tokio::spawn({
+        let manager = manager.clone();
+        let folder = temp.path().to_owned();
+        async move { manager.install_offline_batch(folder, ids, "batch").await }
+    });
+    assert_eq!(rx.await.unwrap(), "batch");
+    manager.cancel("batch").await;
+    release.send(()).unwrap();
+    assert!(handle
+        .await
+        .unwrap()
+        .unwrap_err()
+        .to_string()
+        .contains("cancelled"));
+    assert!(manager.is_installed(&manager.catalog.artifacts[0]));
+    assert!(!manager.is_installed(&manager.catalog.artifacts[1]));
+}
+
 #[tokio::test]
 async fn offline_export_transfers_only_verified_platform_archives_into_a_new_folder() {
     use sha2::{Digest, Sha256};
