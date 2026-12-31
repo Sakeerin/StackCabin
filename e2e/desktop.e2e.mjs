@@ -311,8 +311,9 @@ describe("StackCabin native desktop", () => {
     assert.deepEqual(await notes(source.id), [["second"]]);
   });
 
-  it("recovers and stops a partially failed project from the Projects list", async function () {
-    this.timeout(300000);
+  // WDIO reads the Mocha timeout before invoking the test body. Register the
+  // longer deadlines only on cases that install or verify real archives.
+  it("recovers and stops a partially failed project from the Projects list", async () => {
     const project = await invoke("project_create", {
       parent: process.env.STACKCABIN_E2E_PROJECTS,
       name: "two-process-project",
@@ -424,10 +425,9 @@ describe("StackCabin native desktop", () => {
     } finally {
       await invoke("project_forget", { id: project.id });
     }
-  });
+  }).timeout(300000);
 
-  it("protects a stopped project's Node version and removes it after the last reference is gone", async function () {
-    this.timeout(180000);
+  it("protects a stopped project's Node version and removes it after the last reference is gone", async () => {
     const project = await invoke("project_create", {
       parent: process.env.STACKCABIN_E2E_PROJECTS,
       name: "runtime-review",
@@ -480,10 +480,9 @@ describe("StackCabin native desktop", () => {
       /ready to build/,
     );
     await $("nav button:nth-child(1)").click();
-  });
+  }).timeout(180000);
 
-  it("exports downloaded archives and checks them again through desktop IPC", async function () {
-    this.timeout(180000);
+  it("exports downloaded archives and checks them again through desktop IPC", async () => {
     const { runtimes } = await invoke("snapshot");
     const caddy = runtimes.find((r) => r.artifact.component === "caddy");
     assert.ok(caddy);
@@ -511,10 +510,9 @@ describe("StackCabin native desktop", () => {
     assert.equal(checks[caddy.artifact.id], "verified");
     await $(".export-summary button").click();
     await $("nav button:first-child").click();
-  });
+  }).timeout(180000);
 
-  it("reviews and installs two verified offline tools in one desktop operation", async function () {
-    this.timeout(180000);
+  it("reviews and installs two verified offline tools in one desktop operation", async () => {
     const { runtimes, dataDirectory } = await invoke("snapshot");
     const tools = runtimes.filter(({ artifact }) =>
       ["pnpm", "yarn"].includes(artifact.component),
@@ -574,7 +572,7 @@ describe("StackCabin native desktop", () => {
       for (const file of copies) await unlink(file);
       await rmdir(folder);
     }
-  });
+  }).timeout(180000);
 });
 
 if (process.env.STACKCABIN_E2E_QA === "1" && process.env.STACKCABIN_E2E_OFFLINE)
