@@ -61,11 +61,11 @@ hosted Windows runner. Use the following files to pair the kit with a VM test:
 To prepare all three ZIPs on a machine with Python 3.11+ and authenticated
 GitHub CLI access, supply the **VM tool run ID first** and the **offline bundle
 run ID second**. Both must be successful StackCabin runs on `main` with
-unexpired artifacts. For example, the 28 December set can be fetched while
+unexpired artifacts. For example, the 31 December set can be fetched while
 the original installer is available:
 
 ```powershell
-python .github/scripts/verify-windows-vm-kit.py 'D:/QA/StackCabin kit' --fetch 52321472423 52320549972
+python .github/scripts/verify-windows-vm-kit.py 'D:/QA/StackCabin kit' --fetch 52887179312 52887175396
 ```
 
 The command reads the original installer run from the verified VM tool ZIP,
@@ -291,6 +291,14 @@ runtime installs, plus real backup/SQLite restore completion during shutdown.
 1. Start from a clean snapshot without development runtimes. Test installation
    online, then repeat from a fresh snapshot with the complete offline payload
    while disconnected. Record prerequisite prompts and reboot requests.
+   In **Runtimes**, use the folder picker to open a disposable copy of the pack
+   in a path with spaces and Thai text. Choose two missing tools, leaving a
+   third unchecked. Move one selected archive out of the copy after inspection
+   and submit. Verify neither tool was installed. Restore the file, choose
+   **Check again**, install the same two tools and confirm the third is absent.
+   Reopen the app and verify both installations persist. For a larger batch,
+   cancel after the first tool finishes and confirm a rescan offers only the
+   remaining tools. Never modify the retained original pack.
 2. Create/import all nine presets. Framework dependencies require an internet
    connection or a cache prepared for that OS; runtime archives alone do not
    include arbitrary npm/Composer packages.
