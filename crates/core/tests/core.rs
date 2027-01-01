@@ -521,6 +521,103 @@ fn offline_batch_fixture(
 }
 
 #[tokio::test]
+async fn cache_cleanup_keeps_installed_tools_exported_files_and_unmanaged_data() {
+    let temp = TempDir::new().unwrap();
+    let app = core(&temp);
+    let cache = app.store.root.join("downloads");
+    let mut manager = runtime::RuntimeManager::new(app.store.root.clone(), Arc::new(|_| {}));
+    let ids = offline_batch_fixture(&mut manager, temp.path());
+    manager
+        .install_offline_batch(temp.path().into(), ids, "prime")
+        .await
+        .unwrap();
+    let mut shared = manager.catalog.artifacts[0].clone();
+    shared.id = "shared".into();
+    manager.catalog.artifacts.push(shared);
+    let mut other = manager.catalog.artifacts[0].clone();
+    other.platform = "other".into();
+    other.sha256 = "a".repeat(64);
+    manager.catalog.artifacts.push(other.clone());
+    for name in ["inflight.part", "notes.txt", &other.sha256] {
+        std::fs::write(cache.join(name), b"preserve").unwrap();
+    }
+    let entries = manager.cached_archives().unwrap();
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].bytes, 5);
+    assert_eq!(entries[1].bytes, 6);
+    manager.clear_cached_archives(&entries[..1]).unwrap();
+    assert_eq!(manager.cached_archives().unwrap(), entries[1..]);
+    assert!(!cache.join(&entries[0].sha256).exists());
+    assert!(manager.is_installed(&manager.catalog.artifacts[0]));
+    assert_eq!(
+        std::fs::read(temp.path().join(&entries[0].sha256)).unwrap(),
+        b"first"
+    );
+    for name in ["inflight.part", "notes.txt", &other.sha256] {
+        assert_eq!(std::fs::read(cache.join(name)).unwrap(), b"preserve");
+    }
+    manager.clear_cached_archives(&entries[1..]).unwrap();
+    assert!(manager.cached_archives().unwrap().is_empty());
+}
+
+#[test]
+fn cache_cleanup_rejects_unreviewed_or_changed_selections_before_deleting_anything() {
+    let temp = TempDir::new().unwrap();
+    let app = core(&temp);
+    let cache = app.store.root.join("downloads");
+    let mut manager = runtime::RuntimeManager::new(app.store.root.clone(), Arc::new(|_| {}));
+    offline_batch_fixture(&mut manager, &cache);
+    let entries = manager.cached_archives().unwrap();
+    let mut invalid = entries.clone();
+    invalid[1].sha256 = "../settings".into();
+    let mut stale = entries.clone();
+    stale[1].modified.push('1');
+    for selection in [vec![], vec![entries[0].clone(); 2], invalid, stale] {
+        assert!(manager.clear_cached_archives(&selection).is_err());
+        assert_eq!(manager.cached_archives().unwrap(), entries);
+    }
+    let second = cache.join(&entries[1].sha256);
+    std::fs::write(&second, b"replaced").unwrap();
+    assert!(manager.clear_cached_archives(&entries).is_err());
+    std::fs::remove_file(&second).unwrap();
+    std::fs::create_dir(&second).unwrap();
+    assert_eq!(manager.cached_archives().unwrap(), entries[..1]);
+    assert!(manager.clear_cached_archives(&entries).is_err());
+    assert!(second.is_dir());
+    manager.catalog_error = Some("untrusted".into());
+    assert!(manager.cached_archives().is_err());
+    assert!(manager.clear_cached_archives(&entries[..1]).is_err());
+    assert_eq!(
+        std::fs::read(cache.join(&entries[0].sha256)).unwrap(),
+        b"first"
+    );
+}
+
+#[test]
+fn cache_cleanup_refuses_a_redirected_download_directory() {
+    let temp = TempDir::new().unwrap();
+    let app = core(&temp);
+    let cache = app.store.root.join("downloads");
+    let mut manager = runtime::RuntimeManager::new(app.store.root.clone(), Arc::new(|_| {}));
+    offline_batch_fixture(&mut manager, &cache);
+    let entries = manager.cached_archives().unwrap();
+    let outside = temp.path().join("other downloads");
+    std::fs::rename(&cache, &outside).unwrap();
+    #[cfg(windows)]
+    junction::create(&outside, &cache).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&outside, &cache).unwrap();
+    assert!(manager.cached_archives().is_err());
+    assert!(manager.clear_cached_archives(&entries).is_err());
+    assert_eq!(
+        std::fs::read(outside.join(&entries[0].sha256)).unwrap(),
+        b"first"
+    );
+    #[cfg(windows)]
+    junction::delete(&cache).unwrap();
+}
+
+#[tokio::test]
 async fn offline_batch_preflights_every_selection_before_installing_and_skips_installed() {
     let temp = TempDir::new().unwrap();
     let app = core(&temp);
@@ -623,6 +720,11 @@ async fn offline_batch_cancel_keeps_completed_tools_and_never_starts_the_next() 
         async move { manager.install_offline_batch(folder, ids, "batch").await }
     });
     assert_eq!(rx.await.unwrap(), "batch");
+    assert!(manager
+        .cached_archives()
+        .unwrap_err()
+        .to_string()
+        .contains("in progress"));
     manager.cancel("batch").await;
     release.send(()).unwrap();
     assert!(handle

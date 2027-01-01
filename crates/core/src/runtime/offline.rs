@@ -81,7 +81,7 @@ fn stream_archive(
 }
 
 impl RuntimeManager {
-    fn offline_artifacts(&self) -> Result<Vec<RuntimeArtifact>> {
+    pub(super) fn offline_artifacts(&self) -> Result<Vec<RuntimeArtifact>> {
         let artifacts: Vec<_> = self
             .catalog
             .artifacts

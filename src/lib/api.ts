@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import type {
   AppEvent,
   BackupInfo,
+  CachedArchive,
   DatabaseEngine,
   Diagnostic,
   OfflineExport,
@@ -71,6 +72,9 @@ export const api = {
     }),
   exportOffline: (parent: string, operationId: string) =>
     call<OfflineExport>("runtime_export_offline", { parent, operationId }),
+  cachedArchives: () => call<CachedArchive[]>("runtime_cached_archives"),
+  clearCachedArchives: (entries: CachedArchive[]) =>
+    call<void>("runtime_clear_cached_archives", { entries }),
   installOfflineBatch: (
     offlineFolder: string,
     ids: string[],

@@ -165,6 +165,15 @@ pub struct RuntimeInfo {
     pub disk_bytes: u64,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, TS)]
+pub struct CachedArchive {
+    pub sha256: String,
+    #[ts(type = "number")]
+    pub bytes: u64,
+    // Avoid rounding nanosecond timestamps in the WebView.
+    pub modified: String,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub enum OfflineStatus {

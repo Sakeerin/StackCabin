@@ -201,6 +201,14 @@ own catalog. Exporting leaves your current install source unchanged. The
 folder excludes the desktop installer, project files, credentials, databases
 and npm/Composer dependencies.
 
+To reclaim space, open **Runtimes > Manage download cache**. Review the
+archive sizes, select the files you want to remove and choose **Delete selected
+archives**. Nothing is selected initially. Installed tools, project files and
+exported copies remain in place. Export first if you will need the archives
+offline. A shared archive appears once, with all its matching versions.
+Only files named by this platform's current catalog are listed. If a file
+changes or removal is interrupted, reopen the dialog to review what remains.
+
 The output must be a new folder, even if an existing folder is empty. To retain
 an earlier pack and assemble only from cached archives, use an existing parent
 directory and a new output name:

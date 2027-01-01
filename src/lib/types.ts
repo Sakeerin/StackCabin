@@ -29,6 +29,8 @@ export type RuntimeArtifact = { id: string, component: string, version: string, 
 
 export type RuntimeInfo = { artifact: RuntimeArtifact, installed: boolean, requiredBy: Array<string>, path: string | null, diskBytes: number, };
 
+export type CachedArchive = { sha256: string, bytes: number, modified: string, };
+
 export type OfflineStatus = "verified" | "missing" | "damaged" | "unreadable";
 
 export type OfflineExport = { folder: string | null, checks: { [key in string]?: OfflineStatus }, };

@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import App, { formatBytes, projectState } from "./App";
+import App, { projectState } from "./App";
+import { formatBytes } from "./lib/format";
 
 describe("workspace preview", () => {
   it("never represents a browser preview as a connected native workspace", () => {

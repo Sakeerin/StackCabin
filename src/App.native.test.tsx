@@ -44,6 +44,8 @@ vi.mock("./lib/api", async (original) => ({
     cancel: vi.fn(),
     inspectOffline: vi.fn(),
     exportOffline: vi.fn(),
+    cachedArchives: vi.fn(),
+    clearCachedArchives: vi.fn(),
     remove: vi.fn(),
     logs: vi.fn().mockResolvedValue([]),
     queryDatabase: vi.fn(),
@@ -99,6 +101,90 @@ function catalogRuntime(component: string, version: string): RuntimeInfo {
     diskBytes: 0,
   };
 }
+
+it("reviews each cached archive once and deletes only explicit selections without uninstalling tools", async () => {
+  const node = catalogRuntime("node", "24.1.0");
+  const other = catalogRuntime("node", "22.1.0");
+  const php = catalogRuntime("php", "8.4.1");
+  node.installed = true;
+  node.artifact.sha256 = other.artifact.sha256 = "a".repeat(64);
+  php.artifact.sha256 = "b".repeat(64);
+  const entries = [
+    { sha256: node.artifact.sha256, bytes: 1024, modified: "100" },
+    { sha256: php.artifact.sha256, bytes: 2048, modified: "200" },
+  ];
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    runtimes: [node, other, php],
+  });
+  vi.mocked(api.cachedArchives)
+    .mockResolvedValueOnce(entries)
+    .mockResolvedValueOnce(entries);
+  vi.mocked(api.clearCachedArchives).mockResolvedValueOnce(undefined);
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Runtimes" }));
+  const review = screen.getByRole("button", { name: "Manage download cache" });
+  fireEvent.click(review);
+  const first = within(await screen.findByRole("dialog"));
+  expect(first.getAllByRole("checkbox")).toHaveLength(2);
+  expect(
+    first.getByRole("button", { name: "Delete selected archives (0)" }),
+  ).toBeDisabled();
+  fireEvent.click(first.getByRole("button", { name: "Select all" }));
+  fireEvent.click(first.getByRole("button", { name: "Cancel" }));
+  expect(api.clearCachedArchives).not.toHaveBeenCalled();
+  fireEvent.click(review);
+  const second = within(await screen.findByRole("dialog"));
+  fireEvent.click(
+    second.getByRole("checkbox", { name: /Node.js 24.1.0 \/ Node.js 22.1.0/ }),
+  );
+  expect(
+    second.getByText("Selected · 1/2 · 1.0 KB / 3.0 KB"),
+  ).toBeInTheDocument();
+  fireEvent.click(
+    second.getByRole("button", { name: "Delete selected archives (1)" }),
+  );
+  expect(
+    await screen.findByText("Cached archives deleted · 1"),
+  ).toBeInTheDocument();
+  expect(api.clearCachedArchives).toHaveBeenCalledExactlyOnceWith([entries[0]]);
+  expect(api.remove).not.toHaveBeenCalled();
+});
+
+it("discards a stale cache review and loads remaining downloads on retry", async () => {
+  const node = catalogRuntime("node", "24.1.0");
+  node.artifact.sha256 = "c".repeat(64);
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    runtimes: [node],
+  });
+  vi.mocked(api.cachedArchives)
+    .mockResolvedValueOnce([
+      { sha256: node.artifact.sha256, bytes: 8, modified: "10" },
+    ])
+    .mockResolvedValueOnce([]);
+  vi.mocked(api.clearCachedArchives).mockRejectedValueOnce(
+    new Error("Cache changed"),
+  );
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Runtimes" }));
+  const review = screen.getByRole("button", { name: "Manage download cache" });
+  fireEvent.click(review);
+  const dialog = within(await screen.findByRole("dialog"));
+  fireEvent.click(dialog.getByRole("checkbox"));
+  fireEvent.click(
+    dialog.getByRole("button", { name: "Delete selected archives (1)" }),
+  );
+  expect(await screen.findByText("Cache changed")).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  fireEvent.click(review);
+  const empty = within(await screen.findByRole("dialog"));
+  expect(
+    empty.getByText("No cached runtime archives for this platform."),
+  ).toBeInTheDocument();
+  expect(empty.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(api.clearCachedArchives).toHaveBeenCalledTimes(1);
+});
 
 it("exports a partial cache without changing the selected offline install folder", async () => {
   const node = catalogRuntime("node", "24.1.0");

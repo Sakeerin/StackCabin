@@ -61,6 +61,7 @@ import {
 } from "./lib/api";
 import type {
   AppEvent,
+  CachedArchive,
   DatabaseEngine,
   Diagnostic,
   OfflineExport,
@@ -76,7 +77,8 @@ import type {
 } from "./lib/types";
 import { translator, type T } from "./lib/i18n";
 import { SetupReview } from "./components/SetupReview";
-import { OfflineInstallDialog } from "./components/OfflineInstallDialog";
+import { RuntimeArchiveDialog } from "./components/RuntimeArchiveDialog";
+import { formatBytes } from "./lib/format";
 import { ProjectLogs } from "./components/ProjectLogs";
 import { useProjectPlan } from "./lib/useProjectPlan";
 import {
@@ -180,12 +182,6 @@ const names: Record<string, string> = {
   yarn: "Yarn",
   cacert: "CA certificates",
 };
-export function formatBytes(value: number | bigint): string {
-  const bytes = Number(value);
-  if (!bytes) return "—";
-  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), 3);
-  return `${(bytes / 1024 ** i).toFixed(i ? 1 : 0)} ${["B", "KB", "MB", "GB"][i]}`;
-}
 export function projectState(status?: ProjectStatus): ProcessState {
   const states = new Set(status?.processes.map((process) => process.state));
   if (states.has("stopping")) return "stopping";
@@ -724,6 +720,13 @@ export default function App() {
               {page === "runtimes" && (
                 <RuntimesPage
                   snapshot={snapshot}
+                  run={run}
+                  onClearCache={(entries) =>
+                    run(async () => {
+                      await api.clearCachedArchives(entries);
+                      setNotice(`${t("cacheCleared")} · ${entries.length}`);
+                    })
+                  }
                   offline={offline}
                   onInspect={inspectOffline}
                   onBatch={(pack, ids) => run(() => installBatch(pack, ids))}
@@ -1381,6 +1384,8 @@ type Run = (
 ) => Promise<void>;
 function RuntimesPage({
   snapshot,
+  run,
+  onClearCache,
   t,
   busy,
   onProject,
@@ -1395,6 +1400,8 @@ function RuntimesPage({
   onDismissExport,
 }: {
   snapshot: Snapshot;
+  run: Run;
+  onClearCache: (entries: CachedArchive[]) => void;
   t: T;
   busy: boolean;
   onProject: (id: string) => void;
@@ -1410,6 +1417,7 @@ function RuntimesPage({
 }) {
   const [filter, setFilter] = useState("all");
   const [reviewBatch, setReviewBatch] = useState(false);
+  const [cache, setCache] = useState<CachedArchive[] | null>(null);
   const available = snapshot.runtimes.filter(
     (r) => !r.installed && offline?.checks?.[r.artifact.id] === "verified",
   );
@@ -1541,18 +1549,42 @@ function RuntimesPage({
         </div>
       )}
       {reviewBatch && offline && (
-        <OfflineInstallDialog
+        <RuntimeArchiveDialog
+          mode="install"
           folder={offline.folder}
           choices={available.map(({ artifact }) => ({
             id: artifact.id,
             label: `${names[artifact.component] || artifact.component} ${artifact.version}`,
-            size: formatBytes(artifact.size),
+            bytes: artifact.size,
           }))}
           t={t}
           onClose={() => setReviewBatch(false)}
-          onInstall={(ids) => {
+          onSubmit={(ids) => {
             setReviewBatch(false);
             onBatch(offline, ids);
+          }}
+        />
+      )}
+      {cache && !busy && (
+        <RuntimeArchiveDialog
+          mode="clear"
+          choices={cache.map(({ sha256, bytes }) => ({
+            id: sha256,
+            bytes,
+            label:
+              snapshot.runtimes
+                .filter(({ artifact }) => artifact.sha256 === sha256)
+                .map(
+                  ({ artifact }) =>
+                    `${names[artifact.component] || artifact.component} ${artifact.version}`,
+                )
+                .join(" / ") || sha256,
+          }))}
+          t={t}
+          onClose={() => setCache(null)}
+          onSubmit={(ids) => {
+            setCache(null);
+            onClearCache(cache.filter((entry) => ids.includes(entry.sha256)));
           }}
         />
       )}
@@ -1582,10 +1614,22 @@ function RuntimesPage({
             </button>
           ))}
         </div>
-        <span className="verified-label">
-          <ShieldCheck size={15} />
-          {t("verified")}
-        </span>
+        <div className="runtime-storage">
+          <button
+            className="text-button"
+            disabled={busy || !snapshot.runtimes.length}
+            onClick={() =>
+              run(async () => setCache(await api.cachedArchives()))
+            }
+          >
+            <HardDrive size={15} />
+            {t("cacheReview")}
+          </button>
+          <span className="verified-label">
+            <ShieldCheck size={15} />
+            {t("verified")}
+          </span>
+        </div>
       </div>
       {mustStop && unused.length > 0 && (
         <div className="inline-alert info">

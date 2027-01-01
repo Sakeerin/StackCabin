@@ -15,6 +15,7 @@ use std::{
 };
 use tokio_util::sync::CancellationToken;
 
+mod cache;
 mod offline;
 
 pub type EventSink = Arc<dyn Fn(AppEvent) + Send + Sync>;

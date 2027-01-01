@@ -573,6 +573,51 @@ describe("StackCabin native desktop", () => {
       await rmdir(folder);
     }
   }).timeout(180000);
+
+  it("deletes one reviewed cache file without uninstalling its runtime or clearing other files", async () => {
+    const state = await invoke("snapshot");
+    const pnpm = state.runtimes.find((r) => r.artifact.component === "pnpm");
+    assert.ok(pnpm);
+    for (const runtime of state.runtimes.filter((r) =>
+      ["pnpm", "yarn"].includes(r.artifact.component),
+    )) {
+      if (!runtime.installed)
+        await invokeLong("runtime_install", {
+          id: runtime.artifact.id,
+          operationId: randomUUID(),
+          offlineFolder: process.env.STACKCABIN_E2E_OFFLINE ?? null,
+        });
+    }
+    const digest = pnpm.artifact.sha256;
+    const before = await invoke("runtime_cached_archives");
+    assert.ok(before.some((entry) => entry.sha256 === digest));
+    assert.ok(before.length > 1);
+    await $("nav button:nth-child(3)").click();
+    await $(".runtime-storage button").click();
+    const dialog = $("dialog.runtime-cache");
+    await dialog.waitForDisplayed();
+    const submit = dialog.$("button.danger");
+    assert.equal(await submit.isEnabled(), false);
+    await dialog.$(`input[data-archive="${digest}"]`).click();
+    await submit.click();
+    await dialog.waitForDisplayed({ reverse: true });
+    await browser.waitUntil(
+      async () =>
+        !(await invoke("runtime_cached_archives")).some(
+          (entry) => entry.sha256 === digest,
+        ),
+    );
+    assert.deepEqual(
+      await invoke("runtime_cached_archives"),
+      before.filter((entry) => entry.sha256 !== digest),
+    );
+    assert.ok(
+      (await invoke("snapshot")).runtimes.some(
+        (r) => r.artifact.id === pnpm.artifact.id && r.installed,
+      ),
+    );
+    await $("nav button:first-child").click();
+  }).timeout(180000);
 });
 
 if (process.env.STACKCABIN_E2E_QA === "1" && process.env.STACKCABIN_E2E_OFFLINE)

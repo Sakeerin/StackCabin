@@ -94,6 +94,19 @@ async fn project_open(core: Core<'_>, id: String, target: String) -> Result<(), 
     core.open_project(&id, &target).await.map_err(message)
 }
 #[tauri::command]
+async fn runtime_cached_archives(core: Core<'_>) -> Result<Vec<CachedArchive>, String> {
+    core.runtimes.cached_archives().map_err(message)
+}
+#[tauri::command]
+async fn runtime_clear_cached_archives(
+    core: Core<'_>,
+    entries: Vec<CachedArchive>,
+) -> Result<(), String> {
+    core.runtimes
+        .clear_cached_archives(&entries)
+        .map_err(message)
+}
+#[tauri::command]
 async fn runtime_export_offline(
     core: Core<'_>,
     parent: String,
@@ -374,6 +387,8 @@ pub fn run() {
             project_open,
             runtime_inspect_offline,
             runtime_export_offline,
+            runtime_cached_archives,
+            runtime_clear_cached_archives,
             runtime_install,
             runtime_install_offline_batch,
             runtime_remove,
