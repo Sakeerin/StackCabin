@@ -3,13 +3,17 @@ from io import BytesIO
 import json
 from pathlib import Path
 import runpy
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
 
-script = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "verify-windows-vm-kit.py"))
+scripts = Path(__file__).resolve().parents[1] / "scripts"
+with patch.object(sys, "path", [str(scripts), *sys.path]):
+    import artifact_download as transfer
+    script = runpy.run_path(str(scripts / "verify-windows-vm-kit.py"))
 verify = script["verify"]
 fetch = script["fetch_kit"]
 
@@ -28,7 +32,7 @@ def archive(root, name, files):
 
 class WindowsKitTests(unittest.TestCase):
     def test_partial_response_requires_exact_status_range_and_length(self):
-        read = script["read_range"]
+        read = transfer.read_range
         correct = b"HTTP/2.0 206 Partial Content\r\nContent-Range: bytes 4-7/10\r\n\r\nabcd"
         self.assertEqual(read(BytesIO(correct), 4, 7, 10), b"abcd")
         for response in [correct.replace(b"206", b"200"), correct.replace(b"4-7", b"0-3"),
@@ -55,7 +59,7 @@ class WindowsKitTests(unittest.TestCase):
                 calls.append(start)
                 return data[start:end+1]
 
-            with patch.dict(fetch.__globals__, CHUNK=4, github_range=interrupted):
+            with patch.multiple(transfer, CHUNK=4, github_range=interrupted):
                 with self.assertRaisesRegex(OSError, "interrupted"):
                     script["fetch_archive"](dest, item, resume=True)
             self.assertFalse(dest.exists())
@@ -64,7 +68,7 @@ class WindowsKitTests(unittest.TestCase):
             damaged.write_bytes(b"oops")
             other = cache / "keep"
             other.write_text("preserve")
-            with patch.dict(fetch.__globals__, CHUNK=4, github_range=resume):
+            with patch.multiple(transfer, CHUNK=4, github_range=resume):
                 script["fetch_archive"](dest, item, resume=True)
             self.assertEqual(sorted(calls), [4, 12])
             self.assertEqual(dest.read_bytes(), data)
@@ -78,11 +82,11 @@ class WindowsKitTests(unittest.TestCase):
             data = b"123456789"
             item = {"id": 123, "size": len(data), "sha256": digest(data)}
             dest = root / "windows-offline.zip"
-            with patch.dict(fetch.__globals__, CHUNK=4, github_range=lambda _, a, b: b"x" * (b-a+1)):
+            with patch.multiple(transfer, CHUNK=4, github_range=lambda _, a, b: b"x" * (b-a+1)):
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                     script["fetch_archive"](dest, item, resume=True)
             self.assertFalse(list(root.iterdir()))
-            with patch.dict(fetch.__globals__, CHUNK=4, github_range=lambda _, a, b: data[a:b+1]):
+            with patch.multiple(transfer, CHUNK=4, github_range=lambda _, a, b: data[a:b+1]):
                 script["fetch_archive"](dest, item, resume=True)
             self.assertEqual(list(root.iterdir()), [dest])
             self.assertEqual(dest.read_bytes(), data)
@@ -194,7 +198,7 @@ class WindowsKitTests(unittest.TestCase):
             if output is None:
                 return api[endpoint]
             output.write(api[endpoint])
-        return patch.dict(fetch.__globals__, github=github)
+        return patch.object(transfer, "github", github)
 
     def test_fetch_selects_installer_and_reuses_verified_archives(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -214,6 +218,22 @@ class WindowsKitTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                     fetch(destination, "101", "102")
                 self.assertEqual(existing.read_bytes(), b"preserve")
+
+    def test_resume_checks_ranges_for_all_three_vm_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            api = self.github_fixture(root)
+            seen = set()
+
+            def read(item, start, end):
+                seen.add(item["id"])
+                return api[f"artifacts/{item['id']}/zip"][start:end+1]
+
+            with (self.mock_github(api), patch.dict(fetch.__globals__, INSTALLER_CHUNK=128),
+                  patch.multiple(transfer, CHUNK=512, github_range=read)):
+                result = fetch(root / "download", "101", "102", resume=True)
+            self.assertEqual(seen, {1101, 1102, 1123})
+            self.assertEqual(result, ("123", "a" * 40))
 
     def test_fetch_requires_expected_producer_and_available_artifacts(self):
         with tempfile.TemporaryDirectory() as directory:

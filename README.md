@@ -11,13 +11,25 @@ for the tested behavior and the remaining three-platform release gates.
 
 [คู่มือเริ่มใช้งานภาษาไทย](docs/QUICKSTART.th.md)
 
-Actions downloads expire. See [finding a usable preview installer](docs/PREVIEW_INSTALLERS.md)
-for current-artifact discovery and checksum verification. Contributors can run
-`node .github/scripts/preview-installers.mjs` to locate the latest successful
-main-branch build with all four platform artifacts still available.
+For the latest preview, open [installer builds](https://github.com/Sakeerin/StackCabin/actions/workflows/preview-installers.yml)
+and choose a successful run with downloads for your platform. Actions downloads
+expire after seven days. From a checkout with Python 3.11+, Node.js and an
+authenticated GitHub CLI, you can also download and verify the matching ZIP:
 
-The [24 December development installers](https://github.com/Sakeerin/StackCabin/actions/runs/51553359962)
-use `6311f90`. Open a project's **Logs** tab to search messages or filter by
+```sh
+python .github/scripts/fetch-preview-installers.py
+```
+
+The command saves the ZIP under `artifacts/preview-<run-id>/` and checks the
+installers inside. See [preview downloads](docs/PREVIEW_INSTALLERS.md) to
+resume a transfer, select another platform or inspect metadata only.
+
+The [1 January 2027 development installers](https://github.com/Sakeerin/StackCabin/actions/runs/53117696931)
+use `08e1aaa`. In **Runtimes**, choose **Manage download cache** to reclaim
+space without removing installed tools. Export a copy first if you need to
+reinstall offline.
+
+Open a project's **Logs** tab to search messages or filter by
 stdout, stderr, status changes or application errors. Scroll up to read older
 lines and select **Jump to latest** to follow new output. **Pause display**
 freezes the view while processes keep running. **Resume display** reapplies
@@ -43,22 +55,22 @@ Each installer includes the 943 license and attribution files verified against
 the locked Rust archives, plus upstream notices for 40 additional crate versions.
 Choose the matching `development-installers-*` artifact for Windows x64 (NSIS),
 Ubuntu x64 (deb/AppImage), or macOS (Intel or Apple Silicon DMG). Verify the
-download with its `SHA256SUMS.txt`. GitHub retains these downloads until 31 December 2026.
+download with its `SHA256SUMS.txt`. GitHub retains these downloads until 8 January 2027.
 Signing and clean-machine certification remain release gates.
 
-The [24 December Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795/artifacts/17753989073)
-includes the same `6311f90` Windows installer with offline file checks. Extract the ZIP
-and open `offline-windows-x64/Install.cmd`. A [hosted Windows installation](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795)
+The [1 January 2027 Windows offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/53119285208/artifacts/18393094375)
+includes the same `08e1aaa` Windows installer with offline file checks. Extract the ZIP
+and open `offline-windows-x64/Install.cmd`. A [hosted Windows installation](https://github.com/Sakeerin/StackCabin/actions/runs/53119285208)
 verified eleven tools, tested MariaDB and PostgreSQL backup and restore, and
 reopened ten projects and five databases. The runner already had Visual C++
 and WebView2 installed.
 
 For [VM testing](docs/VM_ACCEPTANCE.md#windows-runtime-test-kit), save the
-[matching installer](https://github.com/Sakeerin/StackCabin/actions/runs/51553359962/artifacts/17754323445)
-along with the offline bundle, [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/51555593152/artifacts/17756295940),
-[build report](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795/artifacts/17754992091)
-and [installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/51555183795/artifacts/17755965612)
-before the artifacts expire on 31 December 2026.
+[matching installer](https://github.com/Sakeerin/StackCabin/actions/runs/53117696931/artifacts/18392423617)
+along with the offline bundle, [VM test kit](https://github.com/Sakeerin/StackCabin/actions/runs/53119295197/artifacts/18392868812),
+[build report](https://github.com/Sakeerin/StackCabin/actions/runs/53119285208/artifacts/18394095352)
+and [installation evidence](https://github.com/Sakeerin/StackCabin/actions/runs/53119285208/artifacts/18394321125)
+before the artifacts expire on 8 January 2027.
 
 Historical internal [Unix QA desktop packs](https://github.com/Sakeerin/StackCabin/actions/runs/41389144691)
 included matching offline PHP 8.4/8.5, Node 22/24 and database runtimes for Linux,

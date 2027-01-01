@@ -75,7 +75,9 @@ to reuse completed ZIPs. If an existing file conflicts, choose a new directory.
 The separate hosted reports are optional and must be downloaded separately.
 
 For an unreliable connection, append `--resume` to the fetch command. The
-offline ZIP is requested in 8 MiB ranges with at most eight workers. Allow
+installer and acceptance tool use 1 MiB ranges and the offline ZIP uses
+8 MiB ranges with at most eight workers. Truncated responses are retried
+up to twice. Allow
 space for both the chunks and the assembled ZIP. After an interruption, run
 the same command again in the same directory. The verifier checks each saved
 chunk before reuse, then checks the entire ZIP against GitHub's SHA-256 before

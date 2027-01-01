@@ -2,11 +2,45 @@
 
 Actions artifacts are temporary downloads, not permanent releases. A successful
 historical run can have no downloadable files after its seven-day retention ends.
-Open the **Build and verify development installers** workflow in GitHub, select a
+Open the [Build and verify development installers workflow](https://github.com/Sakeerin/StackCabin/actions/workflows/preview-installers.yml), select a
 successful recent run and check that the artifact for your platform is present.
 You need a GitHub account to download Actions artifacts in the browser.
 
-Contributors with Node.js and an authenticated [GitHub CLI](https://cli.github.com/)
+## Download verified ZIPs
+
+From a StackCabin checkout with Python 3.11+, Node.js and an authenticated
+[GitHub CLI](https://cli.github.com/), run the following command to get the
+latest available preview for your computer. These tools are only needed for
+this download method.
+
+```sh
+python .github/scripts/fetch-preview-installers.py
+```
+
+The command prints the selected run and commit, then saves a ZIP in
+`artifacts/preview-<run-id>/`. Extract it after the verification message.
+It checks the original ZIP against GitHub's SHA-256 and reads its contents
+without extracting or executing code. It requires the matching installer
+names, architecture and checksums. A Linux ZIP must contain both packages.
+
+To fetch a different target, pass `--target=windows-x64`, `--target=linux-x64`,
+`--target=macos-arm64` or `--target=macos-x64`. Use `--target=all` for the
+four archives from one build. Set `--output` to choose another parent folder.
+
+```sh
+python .github/scripts/fetch-preview-installers.py --target=all --output "QA downloads"
+```
+
+If interrupted, repeat the same command with `--run-id=<printed-run-id>` to
+resume that build before it expires. The downloader verifies completed ZIPs
+again, reuses intact 1 MiB parts and retries truncated responses up to twice.
+Allow space for the ZIPs plus temporary parts of the largest archive. A file
+that conflicts with an existing ZIP stays untouched. Choose a different output
+folder to download a fresh copy. This command only fetches normal installers.
+
+## Inspect availability without downloading
+
+Contributors with Node.js and an authenticated GitHub CLI
 can discover the latest available complete producer from a checkout:
 
 ```sh
