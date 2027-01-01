@@ -94,7 +94,12 @@ def fetch(output, target, run_id=None):
         item = {"id": entry["artifactId"], "size": entry["sizeBytes"], "sha256": entry["archiveSha256"]}
         fetch_archive(path, item, resume=True, chunk_size=INSTALLER_CHUNK,
                       verify_contents=lambda stream: verify_zip(stream, name))
-        print(f"Verified ZIP and installer checksums: {path}", flush=True)
+        # Redirected Windows logs may use a legacy code page. A display error
+        # must not interrupt the remaining targets or change the actual path.
+        try:
+            print(f"Verified ZIP and installer checksums: {path}", flush=True)
+        except UnicodeEncodeError:
+            print(f"Verified ZIP and installer checksums: {path.relative_to(output)} (under --output)", flush=True)
     return root
 
 

@@ -1,5 +1,5 @@
 import hashlib
-from io import BytesIO
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
 import runpy
 import sys
@@ -58,6 +58,27 @@ def report(files):
 
 
 class PreviewTests(unittest.TestCase):
+    def test_thai_output_directory_works_with_redirected_windows_and_unicode_logs(self):
+        files = {key: fixture(key) for key in platforms}
+        payloads = {f"artifacts/{i}/zip": data for i, data in enumerate(files.values(), 1)}
+        for encoding in ("cp1252", "utf-8"):
+            with (self.subTest(encoding=encoding), tempfile.TemporaryDirectory() as tmp,
+                  patch.dict(fetch.__globals__, discover=lambda *_: report(files)),
+                  patch.object(transfer, "github", side_effect=lambda url, output: output.write(payloads[url])),
+                  TextIOWrapper(BytesIO(), encoding=encoding, errors="strict") as log,
+                  patch.object(sys, "stdout", log)):
+                output = Path(tmp) / "ตัวติดตั้ง QA"
+                root = fetch(output, "all")
+                log.flush()
+                text = log.buffer.getvalue().decode(encoding)
+                self.assertEqual(root, output / "preview-123")
+                self.assertEqual(text.count("Verified ZIP and installer checksums"), len(files))
+                for target, expected in files.items():
+                    path = root / f"{target}.zip"
+                    self.assertEqual(path.read_bytes(), expected)
+                    shown = path if encoding == "utf-8" else path.relative_to(output)
+                    self.assertIn(str(shown), text)
+
     def test_supported_host_selection_and_unknown_host(self):
         for system, arch, expected in [
             ("Windows", "AMD64", "windows-x64"), ("Linux", "x86_64", "linux-x64"),
