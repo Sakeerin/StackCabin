@@ -343,10 +343,18 @@ pub fn validate_spec(spec: &ProjectSpec) -> Result<()> {
             "Invalid process arguments"
         );
     }
-    for key in spec.environment.keys() {
+    #[cfg(windows)]
+    let mut environment_names = std::collections::HashSet::new();
+    for (key, value) in &spec.environment {
         anyhow::ensure!(
             !key.is_empty() && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'),
             "Invalid environment variable name"
+        );
+        anyhow::ensure!(!value.contains('\0'), "Invalid environment value for {key}");
+        #[cfg(windows)]
+        anyhow::ensure!(
+            environment_names.insert(key.to_ascii_uppercase()),
+            "Duplicate Windows environment variable: {key}"
         );
         anyhow::ensure!(
             ![

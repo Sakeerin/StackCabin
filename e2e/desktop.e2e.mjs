@@ -159,6 +159,45 @@ describe("StackCabin native desktop", () => {
       before.runtimes.map((r) => r.installed),
     );
   });
+  it("saves multiline environment values to the native manifest without granting trust", async () => {
+    const { projects } = await invoke("snapshot");
+    const project = projects.find((p) => p.spec.name === "desktop-integration");
+    await $(".detail-tabs").$("button=Configuration").click();
+    const add = $(".env-add");
+    await add.scrollIntoView();
+    await add.click();
+    const save = $(".config-footer button.primary");
+    assert.equal(await save.isEnabled(), false);
+    const value = "  สวัสดี=local\nsecond line  ";
+    await browser.execute((message) => {
+      for (const [selector, text] of [
+        [".env-row input", "APP_MESSAGE"],
+        [".env-row textarea", message],
+      ]) {
+        const field = document.querySelector(selector);
+        const { set } = Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(field),
+          "value",
+        );
+        set.call(field, text);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }, value);
+    await save.waitForEnabled();
+    await save.scrollIntoView();
+    await save.click();
+    await $(".env-masked").waitForExist();
+    const saved = (await invoke("snapshot")).projects.find(
+      (p) => p.id === project.id,
+    );
+    assert.equal(saved.trusted, false);
+    assert.deepEqual(saved.spec.environment, { APP_MESSAGE: value });
+    const manifest = JSON.parse(
+      await readFile(path.join(project.path, "stackcabin.json"), "utf8"),
+    );
+    assert.deepEqual(manifest.environment, saved.spec.environment);
+    await $(".detail-tabs").scrollIntoView();
+  });
   it("pauses the log display while native project events keep arriving", async () => {
     const { projects } = await invoke("snapshot");
     const { id } = projects.find((p) => p.spec.name === "desktop-integration");

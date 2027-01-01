@@ -77,6 +77,12 @@ import type {
 } from "./lib/types";
 import { translator, type T } from "./lib/i18n";
 import { SetupReview } from "./components/SetupReview";
+import { EnvironmentEditor } from "./components/EnvironmentEditor";
+import {
+  environmentRows,
+  reviewEnvironment,
+  type EnvironmentDraft,
+} from "./lib/environment";
 import { RuntimeArchiveDialog } from "./components/RuntimeArchiveDialog";
 import { formatBytes } from "./lib/format";
 import { ProjectLogs } from "./components/ProjectLogs";
@@ -1850,20 +1856,25 @@ function ProjectDetail({
   const [commands, setCommands] = useState(
     JSON.stringify(project.spec.processes, null, 2),
   );
-  const [environment, setEnvironment] = useState(
-    JSON.stringify(project.spec.environment, null, 2),
+  const [environment, setEnvironment] = useState<EnvironmentDraft>(() =>
+    environmentRows(project.spec.environment),
+  );
+  const envReview = reviewEnvironment(
+    environment,
+    snapshot.platform === "windows",
   );
   const [engine, setEngine] = useState<DatabaseEngine>("sqlite");
-  let editedSpec: ProjectSpec | null = null;
+  let processes: ProjectSpec["processes"] | null = null;
   try {
-    editedSpec = {
-      ...spec,
-      processes: JSON.parse(commands),
-      environment: JSON.parse(environment),
-    };
+    const parsed = JSON.parse(commands);
+    if (Array.isArray(parsed)) processes = parsed;
   } catch {
-    /* The JSON editor reports invalid input on save. */
+    // Keep the draft visible until its JSON is valid.
   }
+  const editedSpec =
+    processes && envReview.values
+      ? { ...spec, processes, environment: envReview.values }
+      : null;
   const configurationReview = useProjectPlan(
     tab === "configuration" && editedSpec
       ? { preset: editedSpec.preset, spec: editedSpec, path: project.path }
@@ -1876,7 +1887,7 @@ function ProjectDetail({
     setSpec(project.spec);
     setTrusted(project.trusted);
     setCommands(JSON.stringify(project.spec.processes, null, 2));
-    setEnvironment(JSON.stringify(project.spec.environment, null, 2));
+    setEnvironment(environmentRows(project.spec.environment));
   }, [project.id, project.trusted, JSON.stringify(project.spec)]);
   const status = snapshot.statuses.find((s) => s.projectId === project.id);
   const state = projectState(status);
@@ -2092,20 +2103,27 @@ function ProjectDetail({
             <textarea
               className="code-input"
               rows={11}
+              aria-invalid={!processes}
+              aria-describedby={!processes ? "process-error" : undefined}
               value={commands}
               onChange={(e) => setCommands(e.target.value)}
             />
           </label>
-          <label className="field">
-            {t("environment")}
-            <textarea
-              className="code-input"
-              rows={5}
-              value={environment}
-              onChange={(e) => setEnvironment(e.target.value)}
-            />
-          </label>
-          <SetupReview {...configurationReview} offline={offline} t={t} />
+          {!processes && (
+            <p id="process-error" role="alert" className="error-text">
+              {t("commandsError")}
+            </p>
+          )}
+          <EnvironmentEditor
+            draft={environment}
+            review={envReview}
+            disabled={busy}
+            onChange={setEnvironment}
+            t={t}
+          />
+          {editedSpec && (
+            <SetupReview {...configurationReview} offline={offline} t={t} />
+          )}
           <label className="checkbox-label">
             <input
               type="checkbox"
@@ -2132,21 +2150,13 @@ function ProjectDetail({
               disabled={
                 busy ||
                 hasActiveProcess ||
-                (trusted && !project.trusted && !configurationReview.plan)
+                !editedSpec ||
+                !configurationReview.plan
               }
-              onClick={() =>
-                run(() =>
-                  api.saveProject(
-                    project.id,
-                    {
-                      ...spec,
-                      processes: JSON.parse(commands),
-                      environment: JSON.parse(environment),
-                    },
-                    trusted,
-                  ),
-                )
-              }
+              onClick={() => {
+                if (editedSpec)
+                  run(() => api.saveProject(project.id, editedSpec, trusted));
+              }}
             >
               <Check size={16} />
               {t("save")}

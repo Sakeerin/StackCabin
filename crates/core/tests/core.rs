@@ -102,6 +102,23 @@ fn registration_preserves_unicode_paths_and_source_when_forgotten() {
         .exists());
 }
 #[test]
+fn environment_validation_preserves_values_and_rejects_invalid_process_input() {
+    let mut spec = project::default_spec("local", Preset::Node);
+    spec.environment
+        .insert("MESSAGE".into(), "  ทดสอบ=ok\nline 2  ".into());
+    spec.environment.insert("EMPTY".into(), String::new());
+    project::validate_spec(&spec).unwrap();
+    spec.environment.insert("message".into(), "another".into());
+    assert_eq!(project::validate_spec(&spec).is_ok(), !cfg!(windows));
+    spec.environment.remove("message");
+    spec.environment
+        .insert("BAD".into(), "keep-private\0suffix".into());
+    let error = project::validate_spec(&spec).unwrap_err().to_string();
+    assert!(error.contains("BAD"));
+    assert!(!error.contains("keep-private"));
+}
+
+#[test]
 fn project_spec_rejects_path_escape_shell_tools_and_reserved_environment() {
     let mut spec = project::default_spec("safe", Preset::Node);
     spec.processes[0].cwd = "../outside".into();

@@ -319,6 +319,19 @@ generated lockfile. Dependency preparation waits for explicit trust to be saved.
 For npm projects, StackCabin selects `npm ci` when the project folder contains
 `package-lock.json` or `npm-shrinkwrap.json`. With neither file it selects `npm install`.
 
+### Project environment variables
+
+Stop the project and open **Configuration → Environment variables → Add variable**.
+Enter a name such as `APP_ENV` and a value such as `local`. Empty strings, spaces,
+and multiline text are supported. **Edit JSON** shows all values together.
+Switch back with **Edit as rows** to mask populated values individually.
+Correct invalid or duplicate names before switching modes or saving. On Windows,
+`APP_ENV` and `app_env` are the same name. Review the updated plan and choose
+**Save changes**. Saving a variable does not require granting trust.
+
+**Keep passwords and tokens out of these fields.** Masking only changes the display.
+StackCabin writes the values as plain text in the project's `stackcabin.json`.
+
 ## Tests
 
 ```sh

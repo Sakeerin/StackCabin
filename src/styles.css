@@ -1552,6 +1552,59 @@ select {
 .config-panel {
   max-width: 850px;
 }
+.env-editor {
+  min-width: 0;
+  padding: 16px;
+  margin-inline: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-alt);
+}
+.env-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.env-editor p {
+  margin: 0;
+  line-height: 1.6;
+}
+.env-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 30px 30px;
+  align-items: start;
+  gap: 7px;
+}
+.env-columns {
+  color: var(--muted);
+  margin-top: 5px;
+}
+.env-editor .env-row .code-input,
+.env-masked {
+  box-sizing: border-box;
+  padding: 7px 10px;
+  min-height: 35px;
+}
+.env-masked {
+  background: var(--surface);
+  color: var(--muted);
+  text-align: left;
+  letter-spacing: 2px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.env-row .icon-button {
+  margin-top: 3px;
+}
+.env-add {
+  align-self: flex-start;
+  padding: 5px 0;
+}
+.config-panel [aria-invalid="true"] {
+  border-color: #bd6657;
+}
 .code-input {
   font-family: "Cascadia Code", Consolas, monospace !important;
   font-size: 11px !important;

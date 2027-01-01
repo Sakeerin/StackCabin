@@ -1156,9 +1156,10 @@ it.each([
       screen.getByRole("button", { name: "Install dependencies" }),
     ).toHaveProperty("disabled", active);
     fireEvent.click(screen.getByRole("button", { name: "Configuration" }));
-    expect(screen.getByRole("button", { name: "Save changes" })).toHaveProperty(
-      "disabled",
-      active,
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Save changes" }),
+      ).toHaveProperty("disabled", active),
     );
     fireEvent.click(screen.getByRole("button", { name: "Database" }));
     expect(
@@ -1166,6 +1167,126 @@ it.each([
     ).toHaveProperty("disabled", active);
   },
 );
+
+it("edits environment rows without losing saved values or granting trust to a changed draft", async () => {
+  const project = databaseProject("env-shop");
+  project.trusted = false;
+  project.spec.environment = {
+    APP_ENV: "local",
+    EMPTY: "",
+    PRESERVE: "  คงเดิม\r\nsecond  ",
+  };
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    platform: "windows",
+    projects: [project],
+  });
+  vi.mocked(api.plan).mockResolvedValue({
+    requirements: [],
+    processes: [],
+    commands: [],
+  });
+  vi.mocked(api.saveProject).mockResolvedValueOnce(project);
+  render(<App />);
+  fireEvent.click(
+    await screen.findByText("env-shop", { selector: ".project-title" }),
+  );
+  fireEvent.click(
+    screen.getByText("Configuration", { selector: ".detail-tabs button" }),
+  );
+  const save = screen.getByRole("button", { name: "Save changes" });
+  const trust = screen.getByRole("checkbox", { name: /I trust this project/ });
+  await waitFor(() => expect(trust).toBeEnabled());
+  expect(screen.queryByDisplayValue("local")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Show value 1" }));
+  expect(screen.getByDisplayValue("local")).toBeVisible();
+  fireEvent.click(trust);
+  fireEvent.click(screen.getByRole("button", { name: "Add variable" }));
+  expect(trust).not.toBeChecked();
+  expect(save).toBeDisabled();
+  const key = screen.getByRole("textbox", { name: "Variable name 4" });
+  fireEvent.change(key, { target: { value: "app_env" } });
+  expect(screen.getByText(/Each variable needs a unique name/)).toBeVisible();
+  expect(save).toBeDisabled();
+  fireEvent.change(key, { target: { value: "pAtH" } });
+  expect(screen.getByText(/reserves this name/)).toBeVisible();
+  fireEvent.change(key, { target: { value: "GREETING" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Value 4" }), {
+    target: { value: "  สวัสดี=ไทย\nline 2  " },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Remove variable 1" }));
+  expect(screen.getByRole("textbox", { name: "Value 3" })).toHaveValue(
+    "  สวัสดี=ไทย\nline 2  ",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit JSON" }));
+  const expected = {
+    EMPTY: "",
+    PRESERVE: "  คงเดิม\r\nsecond  ",
+    GREETING: "  สวัสดี=ไทย\nline 2  ",
+  };
+  expect(screen.getByRole("textbox", { name: "Edit JSON" })).toHaveValue(
+    JSON.stringify(expected, null, 2),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Edit as rows" }));
+  await waitFor(() => expect(save).toBeEnabled());
+  fireEvent.click(save);
+  await waitFor(() =>
+    expect(api.saveProject).toHaveBeenCalledExactlyOnceWith(
+      project.id,
+      { ...project.spec, environment: expected },
+      false,
+    ),
+  );
+});
+
+it("rejects malformed configuration and waits for the current native review before saving", async () => {
+  const project = databaseProject("env-config");
+  vi.mocked(api.snapshot).mockResolvedValue({
+    ...emptySnapshot,
+    projects: [project],
+  });
+  vi.mocked(api.plan).mockResolvedValue({
+    requirements: [],
+    processes: [],
+    commands: [],
+  });
+  render(<App />);
+  fireEvent.click(
+    await screen.findByText("env-config", { selector: ".project-title" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Configuration" }));
+  const save = screen.getByRole("button", { name: "Save changes" });
+  await waitFor(() => expect(save).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "Edit JSON" }));
+  const editor = screen.getByRole("textbox", { name: "Edit JSON" });
+  fireEvent.change(editor, { target: { value: '{"A":"1","A":"2"}' } });
+  expect(save).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Edit as rows" })).toBeDisabled();
+  fireEvent.change(editor, { target: { value: '{"A":1}' } });
+  expect(screen.getByText(/string value for each variable/)).toBeVisible();
+  expect(save).toBeDisabled();
+  const commands = screen.getByRole("textbox", {
+    name: /Process configuration/,
+  });
+  fireEvent.change(commands, { target: { value: "[" } });
+  fireEvent.change(editor, { target: { value: '{"A":"1"}' } });
+  expect(screen.getByText(/Enter a JSON array/)).toBeVisible();
+  expect(save).toBeDisabled();
+  let finish!: (plan: ProjectPlan) => void;
+  vi.mocked(api.plan).mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  fireEvent.change(commands, { target: { value: "[]" } });
+  expect(save).toBeDisabled();
+  expect(api.saveProject).not.toHaveBeenCalled();
+  await act(async () =>
+    finish({ requirements: [], processes: [], commands: [] }),
+  );
+  expect(save).toBeEnabled();
+});
 
 it("merges overlapping history and live events once in sequence for each project", async () => {
   const projects = ["shop", "blog"].map(databaseProject);
