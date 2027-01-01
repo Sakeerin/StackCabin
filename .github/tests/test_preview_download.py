@@ -170,12 +170,36 @@ class PreviewTests(unittest.TestCase):
                     transfer.download_range({}, 5, 6)
                 self.assertEqual(request.call_count, attempts)
 
+    def test_retries_a_connection_closed_before_status_without_logging_redirects(self):
+        with (patch.object(transfer.subprocess, "Popen") as start,
+              patch.object(transfer.time, "sleep") as sleep):
+            child = start.return_value.__enter__.return_value
+            child.stdout.readline.side_effect = [
+                b"", b"HTTP/2 206 OK\r\n", b"Content-Range: bytes 0-2/4\r\n", b"\r\n",
+            ]
+            child.stdout.read.return_value = b"xyz"
+            child.wait.return_value = 0
+            self.assertEqual(transfer.download_range({"id": 12, "size": 4}, 0, 2), b"xyz")
+            sleep.assert_called_once_with(1)
+            self.assertEqual(start.call_count, 2)
+            for call in start.call_args_list:
+                self.assertEqual(call.kwargs["stderr"], transfer.subprocess.DEVNULL)
+
+    def test_whole_zip_transfers_suppress_redirect_errors_but_keep_metadata_diagnostics(self):
+        with patch.object(transfer.subprocess, "run") as run:
+            transfer.github("artifacts/12/zip", BytesIO())
+            self.assertEqual(run.call_args.kwargs["stderr"], transfer.subprocess.DEVNULL)
+            run.return_value.stdout = b"{}"
+            self.assertEqual(transfer.github("runs/123"), {})
+            self.assertIsNone(run.call_args.kwargs["stderr"])
+
     def test_range_protocol_distinguishes_interruptions_from_invalid_responses(self):
         correct = b"HTTP/2 206 OK\r\nContent-Range: bytes 0-2/4\r\n\r\nxyz"
         for response in [correct[:-1], b"HTTP/2 503 Unavailable\r\n"]:
             with self.assertRaises(transfer.InterruptedRange):
                 transfer.read_range(BytesIO(response), 0, 2, 4)
-        for response in [correct + b"!", correct.replace(b"0-2", b"1-3"), b"HTTP/2 403 Forbidden\r\n"]:
+        for response in [correct + b"!", correct.replace(b"0-2", b"1-3"), b"HTTP/2 403 Forbidden\r\n",
+                         b"HTTP/2 200 OK\r\n", b"\r\n", b"garbled\r\n"]:
             with self.assertRaises(ValueError) as ctx:
                 transfer.read_range(BytesIO(response), 0, 2, 4)
             self.assertNotIsInstance(ctx.exception, transfer.InterruptedRange)

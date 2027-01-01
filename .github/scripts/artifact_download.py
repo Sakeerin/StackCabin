@@ -38,6 +38,8 @@ def github(endpoint, output=None):
     result = subprocess.run(
         ["gh", "api", "--hostname", "github.com", f"repos/{REPOSITORY}/actions/{endpoint}"],
         stdout=subprocess.PIPE if output is None else output, check=True,
+        # A failed redirect can include the signed storage URL in gh's stderr.
+        stderr=None if output is None else subprocess.DEVNULL,
         timeout=90 if output is None else 2700,
     )
     if output is None:
@@ -65,12 +67,15 @@ def artifact(run_id, workflow, name):
 
 
 class InterruptedRange(ValueError):
-    """Retry only a transient server failure or a truncated partial response."""
+    """A missing response, transient server failure or truncated partial response."""
 
 
 def read_range(stream, start, end, size):
     # Reject a full response before buffering the body. A proxy may ignore Range.
-    status = stream.readline(1024).split()
+    line = stream.readline(1024)
+    if not line:
+        raise InterruptedRange("Connection closed before receiving an artifact response")
+    status = line.split()
     if len(status) > 1 and status[1] in (b"500", b"502", b"503", b"504"):
         raise InterruptedRange("Temporary server error while downloading an artifact")
     if len(status) < 2 or status[1] != b"206":
@@ -103,7 +108,9 @@ def github_range(item, start, end):
     command = ["gh", "api", "--hostname", "github.com", "-i",
                "-H", f"Range: bytes={start}-{end}",
                f"repos/{REPOSITORY}/actions/artifacts/{item['id']}/zip"]
-    with subprocess.Popen(command, stdout=subprocess.PIPE) as child:
+    # Do not log signed URLs on transport failures. Keep the HTTP status and
+    # range checks on stdout, including immediate rejection of HTTP 200/403.
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
         expired = threading.Event()
 
         def stop():

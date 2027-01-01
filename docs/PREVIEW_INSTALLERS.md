@@ -33,7 +33,10 @@ python .github/scripts/fetch-preview-installers.py --target=all --output "QA dow
 
 If interrupted, repeat the same command with `--run-id=<printed-run-id>` to
 resume that build before it expires. The downloader verifies completed ZIPs
-again, reuses intact 1 MiB parts and retries truncated responses up to twice.
+again and reuses intact 1 MiB parts. If the connection closes before a response
+arrives or a range is cut short, the downloader retries that range up to twice.
+It rejects incorrect ranges and HTTP 200 or 403 immediately. Artifact transfers
+keep temporary signed download URLs out of the terminal log.
 Allow space for the ZIPs plus temporary parts of the largest archive. A file
 that conflicts with an existing ZIP stays untouched. Choose a different output
 folder to download a fresh copy. This command only fetches normal installers.
