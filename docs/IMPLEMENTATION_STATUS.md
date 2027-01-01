@@ -1,6 +1,6 @@
 # Implementation and verification status
 
-Development version: **0.1.0**, checked on **1 January 2027**.
+Development version: **0.1.0**, checked on **2 January 2027**.
 This is a working development preview. The simultaneous Windows/macOS/Ubuntu
 production acceptance gate remains open.
 
@@ -90,10 +90,22 @@ production acceptance gate remains open.
   Explicit producer choices never fall back. Normal-installer consumers reject
   missing/expired downloads before assembly; source/catalog compatibility remains
   independently required. See [preview downloads](PREVIEW_INSTALLERS.md).
+- The preview downloader verifies the GitHub ZIP digest and the target's
+  installer names and checksums before publishing each ZIP. It reuses verified
+  downloads and intact parts on retry. The Windows VM kit shares this transport.
 - Separate internal Unix QA app/catalog/credential identities and matching offline
   runtime packs; distributed QA apps exclude E2E plugins. See [QA usage](QA_DESKTOP.md).
 
 ## Current verification
+
+On 2 January, a local Windows check of all four ZIPs from
+[installer run 53117696931](https://github.com/Sakeerin/StackCabin/actions/runs/53117696931)
+used a Thai output folder with spaces. Both CP1252 and UTF-8 logs completed
+without downloading the archives again. All five installers inside the ZIPs
+matched the previously extracted copies. The 31 December VM kit still passed
+its separate local archive and evidence checks. The source comparison between
+`08e1aaa` and `53c6596` found only tooling and documentation changes, with
+identical catalog and Windows prerequisite hashes.
 
 The Runtimes page can export verified archives from the local download cache.
 The app stages the copies under the selected parent and publishes a new folder
@@ -475,7 +487,8 @@ retains its earlier run-specific verification counts and download history.
 
 | Check                        | Latest evidence and scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cross-platform CI | [All 11 jobs](https://github.com/Sakeerin/StackCabin/actions/runs/53117661940) passed on `08e1aaa` on the first attempt. Code CI used macOS 26 on ARM. Packaging used macOS 15 runners. |
+| Cross-platform CI | [All 11 jobs](https://github.com/Sakeerin/StackCabin/actions/runs/53213341672) passed on `53c6596` after the Windows log encoding fix. The [installer source](https://github.com/Sakeerin/StackCabin/actions/runs/53117661940) was `08e1aaa`. Code CI used macOS 26 on ARM. Packaging used macOS 15 runners. |
+| Preview downloads | Windows passed 22 Python checks for archive verification and VM pairing and 32 Node.js checks for discovery and workflows. The [earlier Windows job](https://github.com/Sakeerin/StackCabin/actions/runs/53124757790/job/164507804726) stopped while printing a Thai output path. When a log cannot encode the full path, the downloader now prints the path relative to the selected output folder. |
 | Core/frontend | Windows passed 45 frontend and 91 core tests (five excluded by default), the production frontend build, formatting and core Clippy. The separate real offline archive check also passed. |
 | Desktop | Twelve desktop cases and lifecycle checks passed on Windows, both Ubuntu versions and both macOS architectures. The cache test deleted the pnpm download, verified that pnpm remained installed and compared all other cache records with the original inventory. The OS picker and tray pointer interaction require manual checks. |
 | Native tools | A fresh workspace verified and installed nine exported archives in one offline batch on Windows and seven on each of Ubuntu 22.04/24.04, macOS Intel and Apple Silicon. Each host passed project HTTP, restart and shutdown checks. These transfer tests exclude database packages and Unix PHP. |
