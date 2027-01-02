@@ -14,6 +14,10 @@ production acceptance gate remains open.
   IPC, SQLite metadata, portable project manifests and separate runtime locks.
   Setup previews share command builders with execution; unavailable runtime pins
   block installation before the first download. Stale UI reviews are discarded.
+- Project configuration offers individual environment rows and a JSON editor.
+  Populated rows are masked when loaded. The manifest stores plain text, so
+  credentials must stay out of these fields. Duplicate names, reserved names,
+  malformed values and pending or failed native reviews block saving.
 - Managed per-project PHP/Node versions and package managers; Caddy reverse proxy
   and FastCGI, multiple processes/projects, port fallback, readiness checks and
   streamed logs. History and live delivery share sequence numbers so the UI
@@ -97,6 +101,24 @@ production acceptance gate remains open.
   runtime packs; distributed QA apps exclude E2E plugins. See [QA usage](QA_DESKTOP.md).
 
 ## Current verification
+
+The environment editor in [`98e91e7`](https://github.com/Sakeerin/StackCabin/commit/98e91e70507bab367e982e38dbe46e9447176ac5)
+preserves empty strings, whitespace, Thai text and multiline values across
+mode switches. Frontend tests cover duplicate JSON keys (including escaped
+names), case-insensitive collisions on Windows, removal and editing of rows,
+and invalid or pending configuration reviews. Rust checks reject embedded
+NUL characters and conflicting Windows names before writing project settings.
+The desktop test adds a variable to an untrusted project, saves it, and compares
+the native snapshot with the file on disk while confirming trust remains off.
+
+All four ZIPs from [installer run 53216168074](https://github.com/Sakeerin/StackCabin/actions/runs/53216168074)
+are retained in `artifacts/preview-53216168074/`. Their SHA-256 digests matched
+GitHub, and all five packages matched the included checksums. A separate
+PowerShell check matched the Windows executable inside the ZIP to the offline
+installation report. The download fix in `a105998` changed only the Python
+transfer helper, its tests and the preview download guide. Its
+[cross-platform CI run](https://github.com/Sakeerin/StackCabin/actions/runs/53218653262)
+passed all eleven jobs.
 
 On 2 January, a local Windows check of all four ZIPs from
 [installer run 53117696931](https://github.com/Sakeerin/StackCabin/actions/runs/53117696931)
@@ -487,17 +509,17 @@ retains its earlier run-specific verification counts and download history.
 
 | Check                        | Latest evidence and scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Cross-platform CI | [All 11 jobs](https://github.com/Sakeerin/StackCabin/actions/runs/53213341672) passed on `53c6596` after the Windows log encoding fix. The [installer source](https://github.com/Sakeerin/StackCabin/actions/runs/53117661940) was `08e1aaa`. Code CI used macOS 26 on ARM. Packaging used macOS 15 runners. |
-| Preview downloads | Windows passed 22 Python checks for archive verification and VM pairing and 32 Node.js checks for discovery and workflows. The [earlier Windows job](https://github.com/Sakeerin/StackCabin/actions/runs/53124757790/job/164507804726) stopped while printing a Thai output path. When a log cannot encode the full path, the downloader now prints the path relative to the selected output folder. |
-| Core/frontend | Windows passed 45 frontend and 91 core tests (five excluded by default), the production frontend build, formatting and core Clippy. The separate real offline archive check also passed. |
-| Desktop | Twelve desktop cases and lifecycle checks passed on Windows, both Ubuntu versions and both macOS architectures. The cache test deleted the pnpm download, verified that pnpm remained installed and compared all other cache records with the original inventory. The OS picker and tray pointer interaction require manual checks. |
+| Cross-platform CI | [All 11 jobs](https://github.com/Sakeerin/StackCabin/actions/runs/53216151136) passed on `98e91e7`, the same commit as the 2 January installers. Code CI used macOS 26 on ARM. Packaging used macOS 15 runners. |
+| Preview downloads | Windows passed 24 Python checks for archive verification and VM pairing. During the 2 January download a TLS timeout occurred before GitHub returned an HTTP status. The downloader now retries that range up to twice, suppresses signed redirect URLs and keeps rejecting invalid ranges immediately. The Windows ZIP resumed successfully. |
+| Core/frontend | Windows passed 51 frontend and 92 core tests (five excluded by default), the production frontend build, formatting and core Clippy. |
+| Desktop | Thirteen desktop cases and lifecycle checks passed on Windows, both Ubuntu versions and both macOS architectures. Each platform persisted the exact multiline environment value without changing trust. The OS picker and tray pointer interaction still require manual checks. |
 | Native tools | A fresh workspace verified and installed nine exported archives in one offline batch on Windows and seven on each of Ubuntu 22.04/24.04, macOS Intel and Apple Silicon. Each host passed project HTTP, restart and shutdown checks. These transfer tests exclude database packages and Unix PHP. |
 | Native transfer checks       | [41803437796](https://github.com/Sakeerin/StackCabin/actions/runs/41803437796): all 109 candidate files passed the retained manifest pin; 40 small evidence files passed 39 checksum records and match independent local assembly. Thirteen corruption/redirect/timeout/cancellation regressions passed on each code-CI target. Full public StackCabin URL verification remains pending publication.                                                                                                               |
 | Unsigned catalog handoff     | [41810673728](https://github.com/Sakeerin/StackCabin/actions/runs/41810673728): the nine-file proposal preserves all 32 signed base entries and adds twelve native records. Both small ZIP digests, eight handoff file hashes, 39 evidence checksums and the 109-file candidate inventory passed independent comparison. The proposal remains review-only; an actual unpublished URL returned HTTP 404 without creating a hosted handoff.                                                                          |
 | Catalog signature checks     | [41958236096](https://github.com/Sakeerin/StackCabin/actions/runs/41958236096): fifteen signing regressions passed on all five code targets using ephemeral keys and synthetic transfer fixtures. They cover exact-byte preservation, separate trust pins, corrupted/incomplete handoffs, wrong keys, CLI secret handling, read-only preflight and destination races. The real retained review-only handoff was rejected before any key access or output creation. No production catalog was signed.               |
-| Normal installers | [All four packaging and startup jobs](https://github.com/Sakeerin/StackCabin/actions/runs/53117696931) passed on `08e1aaa`. All five installers in `artifacts/development-installers-53117696931/` matched their SHA-256 records. Windows passed ten consecutive starts with WebView2 shutdown waits of 156–781 ms. |
-| Ubuntu 24.04 | The [hosted runner](https://github.com/Sakeerin/StackCabin/actions/runs/53119302109) installed the 1 January Ubuntu 22.04 deb and launched both the installed app and the AppImage. |
-| macOS 15 disk images | Both the [Intel](https://github.com/Sakeerin/StackCabin/actions/runs/53119307687) and [Apple Silicon](https://github.com/Sakeerin/StackCabin/actions/runs/53119311161) runners mounted their 1 January DMGs and opened the installed app. |
+| Normal installers | [All four packaging and startup jobs](https://github.com/Sakeerin/StackCabin/actions/runs/53216168074) passed on `98e91e7`. Windows passed ten consecutive starts, each with fresh metadata. |
+| Ubuntu 24.04 | The [hosted runner](https://github.com/Sakeerin/StackCabin/actions/runs/53218042650) installed the 2 January Ubuntu 22.04 deb and launched both the installed app and the AppImage. |
+| macOS 15 disk images | Both the [Intel](https://github.com/Sakeerin/StackCabin/actions/runs/53218046782) and [Apple Silicon](https://github.com/Sakeerin/StackCabin/actions/runs/53218053828) runners mounted their 2 January DMGs and opened the installed app. |
 | Reviewed Linux packages      | PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41796142648)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41796146248), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41765946994) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41765727571): all eight jobs passed on Ubuntu 22.04/24.04. The four archives retain 139 library records with exact source/license evidence; 42 source bundles cover 41 distinct Ubuntu source-package versions. |
 | Reviewed macOS packages      | The 2 November PHP [8.4](https://github.com/Sakeerin/StackCabin/actions/runs/41382380346)/[8.5](https://github.com/Sakeerin/StackCabin/actions/runs/41382383140), [MariaDB](https://github.com/Sakeerin/StackCabin/actions/runs/41382386213) and [PostgreSQL](https://github.com/Sakeerin/StackCabin/actions/runs/41382389092) ARM/Intel packages remain selected. Their source-built runtimes and bundled libraries measured at most 14.0.                                                                        |
 | Combined Unix stack          | [41798068081](https://github.com/Sakeerin/StackCabin/actions/runs/41798068081): the new Linux packages passed both Ubuntu versions with eleven tools, five simultaneous web projects and both database dump/restores. The unchanged macOS packages retain [41387839639](https://github.com/Sakeerin/StackCabin/actions/runs/41387839639), including native ARM/Intel and Rosetta checks and extracted release harnesses.                                                                                           |
@@ -573,6 +595,16 @@ for this rebuild. All five current downloaded installer files matched their
 published checksums.
 
 ## Windows installation and upgrade
+
+The [2 January 2027 offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/53218034449)
+and [VM acceptance tool](https://github.com/Sakeerin/StackCabin/actions/runs/53218038934)
+passed on hosted Windows using installer run `53216168074` from `98e91e7`.
+The standard-user installation used a system-only PATH and unreachable proxy.
+It verified eleven tools and both server database dump/restore flows, then
+reopened ten projects and five existing databases. The hosted reports in
+`artifacts/offline-windows-53218034449/` retain the source, manifest hash and
+installation checks. The runner already had WebView2 and Visual C++ installed.
+Clean-machine acceptance is pending.
 
 The [1 January 2027 offline bundle](https://github.com/Sakeerin/StackCabin/actions/runs/53119285208)
 and [VM acceptance tool](https://github.com/Sakeerin/StackCabin/actions/runs/53119295197)
